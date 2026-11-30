@@ -168,7 +168,7 @@
   function liveState(d, s) {
     var r = roomOf(d, s.roomId), L = s.live || {};
     return { serverNow: Date.now(), status: s.status, startedAt: L.startedAt || null, pausedAt: L.pausedAt || null, index: L.index || 0,
-      people: s.status === 'ended' ? (s.people || 1) : peopleOf(r), amen: s.amen || 0, voiceOn: false };
+      people: s.status === 'ended' ? (s.people || 1) : peopleOf(r), amen: s.amen || 0, voiceOn: false, videoOn: false };
   }
   function viewRequest(d, q, forInbox) {
     var mine = q.authorId === d.me.id;
@@ -473,7 +473,7 @@
   });
 
   // 방장 음성(WebRTC): 다른 기기와 신호를 주고받을 곳이 없어서, 이 기기 안 저장에서는 쓸 수 없다
-  def('rtcSend', function () { fail('방장 음성은 구글 시트에 연결했을 때 쓸 수 있습니다'); });
+  def('rtcSend', function () { fail('방장 음성은 파이어베이스에 연결했을 때 쓸 수 있습니다'); });
   def('rtcPoll', function () { return { voiceOn: false, msgs: [] }; });
 
   // 알림 목록

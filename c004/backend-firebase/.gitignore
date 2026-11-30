@@ -1,0 +1,4 @@
+# 시험에 쓰는 꾸러미와 에뮬레이터가 남기는 기록은 올리지 않는다
+node_modules/
+*.log
+.firebase/

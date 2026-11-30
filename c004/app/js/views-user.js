@@ -1,4 +1,4 @@
-/* 사용자 화면: 첫 인사, 홈(오늘 기도), 기도방 목록, 방 첫 화면, 기도 부탁하기, 내 기도, 알림, 알람, 설정(구글 시트 연결 포함) */
+/* 사용자 화면: 첫 인사, 홈(오늘 기도), 기도방 목록, 방 첫 화면, 기도 부탁하기, 내 기도, 알림, 알람, 설정(파이어베이스 연결, 예전 방식인 구글 시트 연결 포함) */
 (function () {
   'use strict';
   var U = window.UI, h = U.h, A = window.App;
@@ -9,17 +9,19 @@
   function whatLine(s) { return topicLine(s) + (s.topics.length > 1 ? ' 외 ' + (s.topics.length - 1) + '가지' : ''); }
   function sessionTag(s) { return s.status === 'live' ? '진행 중' : s.status === 'ended' ? '마침' : (U.ms(s.startAt) < Date.now() ? '곧 시작' : (U.dayDiff(s.startAt) === 0 ? U.rel(s.startAt) : U.dayWord(s.startAt))); }
   function sched(room) { return U.sayTime(room.schedule); }
-  function local() { return window.STORE_KIND !== 'remote'; }
+  function local() { return window.STORE_KIND !== 'remote' && window.STORE_KIND !== 'firebase'; }
   window.Views = { topicLine: topicLine, whatLine: whatLine, sessionTag: sessionTag, gName: gName };
 
   // ---------- 첫 인사 ----------
   A.route(/^\/hello$/, function (ctx) {
     var err = A.bootError();
-    if (err) {   // 저장소를 열지 못했다 (구글 시트에 닿지 못한 경우가 대부분이다)
-      ctx.page({ title: '함께 기도해요', auto: false, guide: '저장소를 열지 못했습니다. 다시 해 보기 단추를 눌러 주세요. 계속 안 되면 구글 시트 연결을 살펴봐 주세요.',
+    if (err) {   // 저장소를 열지 못했다 (파이어베이스나 구글 시트에 닿지 못한 경우가 대부분이다)
+      var fbOn = window.STORE_KIND === 'firebase';
+      ctx.page({ title: '함께 기도해요', auto: false, guide: '저장소를 열지 못했습니다. 다시 해 보기 단추를 눌러 주세요. 계속 안 되면 ' + (fbOn ? '파이어베이스' : '구글 시트') + ' 연결을 살펴봐 주세요.',
         body: [h('p', { class: 'lead' }, '저장소를 열지 못했습니다.', h('small', null, err.message || '')),
           h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: function () { location.reload(); } }, '다시 해 보기'),
-            window.StoreConfig && StoreConfig.url ? h('button', { type: 'button', class: 'btn line', onclick: function () { openSheetSetup(); } }, '구글 시트 연결 살펴보기') : null)] });
+            fbOn ? h('button', { type: 'button', class: 'btn line', onclick: function () { openFirebaseSetup(); } }, '파이어베이스 연결 살펴보기')
+              : window.StoreConfig && StoreConfig.url ? h('button', { type: 'button', class: 'btn line', onclick: function () { openSheetSetup(); } }, '구글 시트 연결 살펴보기') : null)] });
       return;
     }
     var input = h('input', { class: 'inp big', type: 'text', maxlength: '20', autocomplete: 'name', placeholder: '이름을 적어 주세요', enterkeyhint: 'done' });
@@ -374,12 +376,55 @@
     });
   });
 
-  // ---------- 구글 시트 연결: 자료를 교회 구글 스프레드시트에 쌓도록 주소를 넣는 창 ----------
+  // ---------- 파이어베이스 연결: 콘솔에서 복사한 설정값을 붙여 넣고, 되는지 확인한 뒤 이 기기에 저장하는 창 ----------
+  function openFirebaseSetup() {
+    var F = window.FirebaseConfig;
+    if (!F) { U.toast('이 판에서는 파이어베이스 연결을 쓸 수 없습니다'); return; }
+    var cur = F.value, mine = !!F.fromDevice, built = F.builtIn, on = window.STORE_KIND === 'firebase', checked = null, checkedText = '';
+    var stateText = !cur ? '연결 안 됨 · ' + (window.STORE_KIND === 'remote' ? '지금은 구글 시트(예전 방식)에 저장합니다' : '이 기기 안에만 저장합니다')
+      : !on ? '설정은 있지만 연결하는 코드를 불러오지 못했습니다' : mine ? '연결됨 · 이 기기에서 넣은 설정을 씁니다' : '연결됨 · 앱에 들어 있는 교회 설정을 씁니다';
+    var msg = h('p', { class: 'note warn', role: 'alert' }), okMsg = h('p', { class: 'note ok', role: 'status' });
+    var input = h('textarea', { class: 'inp code', rows: '8', placeholder: 'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  storageBucket: "…",\n  messagingSenderId: "…",\n  appId: "…"\n};', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    var btn = h('button', { type: 'submit', class: 'btn' }, '연결 확인하기');
+    function reset() { checked = null; checkedText = ''; btn.textContent = '연결 확인하기'; okMsg.textContent = ''; msg.textContent = ''; }
+    input.addEventListener('input', reset);
+    function submit(ev) {
+      ev.preventDefault();
+      var text = input.value, c = null;
+      if (checked && checkedText === text) { try { F.set(checked); } catch (e) { msg.textContent = (e && e.message) || '설정을 저장하지 못했습니다'; } return; }   // 확인을 마친 설정만 저장한다. 저장하면 화면을 새로 연다
+      try { c = F.parse(text); } catch (e) { reset(); msg.textContent = (e && e.message) || '설정값을 읽지 못했습니다'; input.focus(); return; }
+      msg.textContent = ''; okMsg.textContent = ''; btn.disabled = true; btn.textContent = '확인하는 중입니다';
+      F.test(c).then(function (r) {
+        if (!s.open()) return; btn.disabled = false;
+        if (!r || !r.ok) { btn.textContent = '다시 확인하기'; msg.textContent = '연결하지 못했습니다. ' + ((r && r.note) || '설정값을 다시 확인해 주세요'); return; }
+        checked = c; checkedText = text; okMsg.textContent = '연결됐습니다. ' + (r.note ? r.note + '. ' : '') + '아래 단추를 누르면 이 설정으로 저장하고 화면을 새로 엽니다.'; btn.textContent = '이 설정으로 저장하기';
+      }, function (e) { if (!s.open()) return; btn.disabled = false; btn.textContent = '다시 확인하기'; msg.textContent = '연결하지 못했습니다. ' + ((e && e.message) || '설정값을 다시 확인해 주세요'); });
+    }
+    var s = U.sheet({ title: '파이어베이스 연결', sub: stateText }, h('form', { class: 'form', novalidate: true, onsubmit: submit },
+      h('p', { class: 'note' }, '기도방, 기도 제목, 채팅, 녹음을 교회의 파이어베이스에 쌓아, 여러 사람이 같이 쓰게 합니다. 기도 시간 진행과 채팅이 서로에게 바로 전해집니다. 교회에서 한 분만 해 두면 됩니다.'),
+      h('ol', { class: 'howto' },
+        h('li', null, '교회 구글 계정으로 파이어베이스 프로젝트를 만듭니다.'),
+        h('li', null, '익명 로그인을 켜고, 데이터베이스를 만들고, 규칙을 붙여 넣습니다.'),
+        h('li', null, '콘솔이 보여 주는 설정값을 아래 칸에 통째로 붙여 넣고 연결을 확인합니다.')),
+      // 처음 하는 사람은 위 세 줄만으로는 할 수 없다. 걸음마다 풀어 쓴 안내와 붙여 넣을 규칙이 설치 안내 화면에 있다
+      h('a', { class: 'btn tonal', href: '#/setup', onclick: function () { s.close(); } }, '처음이라면: 설치 안내 자세히 보기'),
+      built ? h('p', { class: 'note box' }, mine ? '이 기기에서 넣은 설정을 쓰고 있습니다. 앱에는 교회 설정이 따로 들어 있어, 연결을 끊으면 그 설정으로 돌아갑니다.' : '앱에 교회 설정이 들어 있어 따로 넣지 않아도 됩니다. 아래 칸에 다른 설정을 넣으면 이 기기에서만 그 설정을 씁니다.') : null,
+      cur ? h('p', { class: 'note', style: 'overflow-wrap:anywhere' }, '지금 쓰는 프로젝트: ' + cur.projectId) : null,
+      U.field(cur ? '바꿔 넣을 설정값' : '설정값 (firebaseConfig)', input, 'const firebaseConfig = { … }; 를 통째로 붙여 넣으면 됩니다. 필요한 값만 골라 읽습니다.'), msg, okMsg,
+      btn,
+      mine ? h('button', { type: 'button', class: 'btn line', onclick: function () {
+        U.ask('파이어베이스 연결을 끊을까요?', '연결 끊기', true, (built ? '끊으면 앱에 들어 있는 교회 설정으로 돌아갑니다.' : window.StoreConfig && StoreConfig.url ? '끊으면 구글 시트(예전 방식)로 돌아갑니다.' : '끊으면 이 기기 안에만 저장합니다.') + ' 파이어베이스에 쌓인 자료는 그대로 남습니다. 화면을 새로 엽니다.').then(function (ok) { if (ok) F.clear(); });
+      } }, '연결 끊기') : null));
+    return s;
+  }
+  window.Views.openFirebaseSetup = openFirebaseSetup;
+
+  // ---------- 구글 시트 연결(예전 방식): 자료를 교회 구글 스프레드시트에 쌓도록 주소를 넣는 창. 주소가 들어 있을 때에만 설정에 보인다 ----------
   function openSheetSetup() {
     var C = window.StoreConfig;
     if (!C) { U.toast('이 판에서는 구글 시트 연결을 쓸 수 없습니다'); return; }
     var cur = C.url || '', mine = !!C.fromDevice, built = C.builtIn || '', checked = '';
-    var stateText = !cur ? '연결 안 됨 · 이 기기 안에만 저장합니다' : window.STORE_KIND !== 'remote' ? '주소는 있지만 연결하는 코드를 불러오지 못했습니다' : mine ? '연결됨 · 이 기기에서 넣은 주소를 씁니다' : '연결됨 · 앱에 들어 있는 교회 주소를 씁니다';
+    var stateText = !cur ? '연결 안 됨 · 이 기기 안에만 저장합니다' : window.STORE_KIND === 'firebase' ? '쉬는 중 · 파이어베이스에 연결되어 있어 지금은 쓰지 않습니다' : window.STORE_KIND !== 'remote' ? '주소는 있지만 연결하는 코드를 불러오지 못했습니다' : mine ? '연결됨 · 이 기기에서 넣은 주소를 씁니다' : '연결됨 · 앱에 들어 있는 교회 주소를 씁니다';
     var msg = h('p', { class: 'note warn', role: 'alert' }), okMsg = h('p', { class: 'note ok', role: 'status' }), serverNote = h('p', { class: 'note', hidden: true });
     var input = h('input', { class: 'inp', type: 'url', inputmode: 'url', value: mine ? cur : '', placeholder: 'https://script.google.com/macros/s/…/exec', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
     var btn = h('button', { type: 'submit', class: 'btn' }, '연결 확인하기');
@@ -398,14 +443,8 @@
         checked = u; okMsg.textContent = '연결됐습니다. 함께 기도해요 창구가 맞습니다. 아래 단추를 누르면 이 주소로 저장하고 화면을 새로 엽니다.'; btn.textContent = '이 주소로 저장하기';
       }, function (e) { if (!s.open()) return; btn.disabled = false; btn.textContent = '연결 확인하기'; msg.textContent = '연결하지 못했습니다. ' + ((e && e.message) || '주소를 다시 확인해 주세요'); });
     }
-    var s = U.sheet({ title: '구글 시트 연결', sub: stateText }, h('form', { class: 'form', novalidate: true, onsubmit: submit },
-      h('p', { class: 'note' }, '기도방, 기도 제목, 녹음을 교회의 구글 스프레드시트에 쌓아, 여러 사람이 같이 쓰게 합니다. 교회에서 한 분만 해 두면 됩니다.'),
-      h('ol', { class: 'howto' },
-        h('li', null, '교회 구글 계정으로 빈 스프레드시트를 만듭니다.'),
-        h('li', null, '코드를 붙여 넣고 웹 앱으로 내보냅니다.'),
-        h('li', null, '받은 주소를 아래 칸에 붙여 넣고 연결을 확인합니다.')),
-      // 처음 하는 사람은 위 세 줄만으로는 할 수 없다. 걸음마다 풀어 쓴 안내와 붙여 넣을 코드가 설치 안내 화면에 있다
-      h('a', { class: 'btn tonal', href: '#/setup', onclick: function () { s.close(); } }, '처음이라면: 설치 안내 자세히 보기'),
+    var s = U.sheet({ title: '구글 시트 연결 (예전 방식)', sub: stateText }, h('form', { class: 'form', novalidate: true, onsubmit: submit },
+      h('p', { class: 'note' }, '기도방, 기도 제목, 녹음을 교회의 구글 스프레드시트에 쌓는 예전 방식입니다. 요청 하나에 2초쯤 걸립니다. 새로 연결한다면 "파이어베이스 연결"을 써 주세요. 파이어베이스 설정이 들어 있는 동안에는 이 주소를 쓰지 않습니다.'),
       built ? h('p', { class: 'note box' }, mine ? '이 기기에서 넣은 주소를 쓰고 있습니다. 앱에는 교회 주소가 따로 들어 있어, 연결을 끊으면 그 주소로 돌아갑니다.' : '앱에 교회 주소가 들어 있어 따로 넣지 않아도 됩니다. 아래 칸에 다른 주소를 넣으면 이 기기에서만 그 주소를 씁니다.') : null,
       built && !mine ? h('p', { class: 'note', style: 'overflow-wrap:anywhere' }, '앱에 들어 있는 주소: ' + built) : null,
       U.field(built && !mine ? '이 기기에서만 쓸 다른 주소' : '연결 주소', input), msg, okMsg, serverNote,
@@ -463,7 +502,7 @@
           U.field('교회 코드', code), h('button', { type: 'submit', class: 'btn' }, '목사님 기능 켜기')));
         setTimeout(function () { try { code.focus(); } catch (e) {} }, 50);
       }
-      var C = window.StoreConfig || { url: '' }, connected = !!C.url && !local();
+      var C = window.StoreConfig || { url: '' }, F = window.FirebaseConfig || { value: null }, kind = window.STORE_KIND, fbOn = kind === 'firebase', sheetOn = kind === 'remote';
       var hostRows = [U.row({ href: '#/room/new', title: '기도방 만들기', sub: '만든 사람이 방장이 됩니다' })];
       own.forEach(function (r) { hostRows.push(U.row({ href: '#/room/' + r.id, title: r.name, sub: '내가 방장인 방 · 초대 코드 ' + r.inviteCode })); });
       hostRows.push(U.row({ onclick: ownGo('기도 신청함', '/inbox'), title: '기도 신청함', sub: own.length ? (waiting ? '기다리는 신청 ' + waiting + '건' : '기다리는 신청이 없습니다') : '방을 만든 뒤에 쓸 수 있습니다' }),
@@ -474,7 +513,7 @@
           typeof Store._clearPastor === 'function' ? U.row({ title: '목사님 기능 끄기', onclick: function () { Store._clearPastor().then(function (u) { A.setMe(u); U.toast('목사님 기능을 껐습니다'); A.render(); }, U.oops); } }) : null]
         : [U.row({ onclick: pastorOn, title: '교회 코드로 켜기', sub: '켜면 설교, 교회 기도 주제, 교회 모임을 올릴 수 있습니다' })];
       ctx.page({ tab: 'settings', title: '설정',
-        guide: '설정 화면입니다. 글씨 크기를 보통, 크게, 아주 크게 가운데서 고를 수 있습니다. 글씨 모양도 세 가지 가운데서 고를 수 있습니다. 음성 안내를 켜 두면 화면이 바뀔 때마다 읽어 드립니다. 이름 바꾸기, 기도방 등록, 알람, 알림 목록, 사용 안내도 여기에 있습니다. 방장과 목사님이 쓰는 기능은 아래쪽에 모아 두었습니다. 맨 아래에는 교회 구글 시트를 연결하는 곳이 있습니다. ' + (connected ? '지금은 교회 구글 시트에 저장하고 있습니다.' : '지금은 이 기기 안에만 저장하고 있습니다.'),
+        guide: '설정 화면입니다. 글씨 크기를 보통, 크게, 아주 크게 가운데서 고를 수 있습니다. 글씨 모양도 세 가지 가운데서 고를 수 있습니다. 음성 안내를 켜 두면 화면이 바뀔 때마다 읽어 드립니다. 이름 바꾸기, 기도방 등록, 알람, 알림 목록, 사용 안내도 여기에 있습니다. 방장과 목사님이 쓰는 기능은 아래쪽에 모아 두었습니다. 맨 아래에는 자료를 어디에 저장할지 정하는 파이어베이스 연결이 있습니다. ' + (fbOn ? '지금은 교회 파이어베이스에 저장하고 있습니다.' : sheetOn ? '지금은 교회 구글 시트에 저장하고 있습니다.' : '지금은 이 기기 안에만 저장하고 있습니다.'),
         body: [
           U.sec('보기와 듣기'),
           U.group(
@@ -495,8 +534,14 @@
           U.group(pastorRows),
           U.sec('자료 저장'),
           U.group(
-            U.row({ href: '#/setup', title: '구글 시트 설치 안내', sub: '처음부터 끝까지 걸음마다 · 붙여 넣을 코드 복사' }),
-            U.row({ onclick: function () { openSheetSetup(); }, title: '구글 시트 연결', sub: connected ? (C.fromDevice ? '이 기기에서 넣은 주소로 교회 구글 시트에 저장합니다' : '앱에 들어 있는 주소로 교회 구글 시트에 저장합니다') : '지금은 이 기기 안에만 저장합니다', val: connected ? '연결됨' : '연결 안 됨', dim: !connected }),
+            U.row({ href: '#/setup', title: '파이어베이스 설치 안내', sub: '처음부터 끝까지 걸음마다 · 붙여 넣을 규칙 복사' }),
+            U.row({ onclick: function () { openFirebaseSetup(); }, title: '파이어베이스 연결',
+              sub: fbOn ? (F.fromDevice ? '이 기기에서 넣은 설정으로 교회 파이어베이스에 저장합니다' : '앱에 들어 있는 설정으로 교회 파이어베이스에 저장합니다') : F.value ? '설정은 있지만 연결하는 코드를 불러오지 못했습니다' : sheetOn ? '아직 연결하지 않았습니다. 지금은 구글 시트에 저장합니다' : '아직 연결하지 않았습니다. 지금은 이 기기 안에만 저장합니다',
+              val: fbOn ? '연결됨' : '연결 안 됨', dim: !fbOn }),
+            // 구글 시트 연결은 주소가 들어 있을 때에만 예전 방식으로 남겨 둔다
+            C.url ? U.row({ onclick: function () { openSheetSetup(); }, title: '구글 시트 연결 (예전 방식)',
+              sub: sheetOn ? (C.fromDevice ? '이 기기에서 넣은 주소로 교회 구글 시트에 저장합니다' : '앱에 들어 있는 주소로 교회 구글 시트에 저장합니다') : fbOn ? '파이어베이스에 연결되어 있어 지금은 쓰지 않습니다' : '주소는 있지만 연결하는 코드를 불러오지 못했습니다',
+              val: sheetOn ? '연결됨' : '쉬는 중', dim: !sheetOn }) : null,
             typeof Store._reset === 'function' ? U.row({ title: '예시 데이터로 되돌리기', sub: '이 기기에 저장한 것을 지우고 처음 예시로 돌아갑니다', onclick: function () {
               U.ask('예시 데이터로 되돌릴까요?', '되돌리기', true, '이 기기에 저장한 방, 기도, 녹음을 모두 지우고 처음의 예시로 되돌립니다. 이름은 그대로 둡니다.').then(function (ok) {
                 if (!ok) return; Store._reset().then(function () { return Store.init(); }).then(function (u) { A.setMe(u); U.toast('예시 데이터로 되돌렸습니다'); A.go('/today'); }, U.oops);

@@ -1,4 +1,4 @@
-/* 기도 시간 화면(같이 듣기, 이전 · 멈춤 · 다음, 채팅, 방장 음성)과 말씀 탭(캐릭터의 입이 음성을 따라간다) */
+/* 기도 시간 화면(같이 듣기, 이전 · 멈춤 · 다음, 채팅, 방장 방송: 음성 또는 영상)과 말씀 탭(캐릭터의 입이 음성을 따라간다) */
 (function () {
   'use strict';
   var U = window.UI, h = U.h, A = window.App;
@@ -7,13 +7,13 @@
   function hasChat() { return typeof Store.listChat === 'function' && typeof Store.sendChat === 'function'; }
 
   // ================= 채팅: 아래에서 올라오는 창. 방마다 하나 =================
-  // 밀어 주는 방식이 아니라서, 창이 열려 있는 동안만 3초마다 새 글을 물어본다
+  // 저장소가 새 글을 바로 밀어 주면(Store.watchChat) 그것을 받고, 아니면 창이 열려 있는 동안 3초마다 새 글을 물어본다
   function openChat(room, sub) {
     if (!hasChat() || document.querySelector('.chat')) return;
     var msgs = h('div', { class: 'msgs', role: 'log', 'aria-label': '채팅 내용' }), hint = h('p', { class: 'note' }, '불러오는 중입니다');
     var input = h('input', { type: 'text', maxlength: '200', placeholder: '여기에 글을 쓰세요', 'aria-label': '보낼 글', enterkeyhint: 'send', autocomplete: 'off' });
     var sendBtn = h('button', { type: 'submit', class: 'btn' }, '보내기');
-    var seen = {}, last = '', timer = 0, asking = false, sending = false;
+    var seen = {}, last = '', timer = 0, asking = false, sending = false, stopWatch = null;
     msgs.appendChild(hint);
     // 받은 글을 id 로 걸러 겹치지 않게 붙인다 (서버가 최근 글을 통째로 다시 줄 때가 있다)
     function put(list, fromServer, toEnd) {
@@ -38,7 +38,7 @@
       Store.sendChat(room.id, text).then(function (m) { sending = false; sendBtn.disabled = false; if (input.value.trim() === text) input.value = ''; if (s.open()) put([m], false, true); },
         function (e) { sending = false; sendBtn.disabled = false; U.oops(e); });
     }
-    var s = U.sheet({ title: room.name + ' 채팅', sub: sub || '이 방을 등록한 사람들이 함께 봅니다', label: '채팅', onClose: function () { clearInterval(timer); } }, [
+    var s = U.sheet({ title: room.name + ' 채팅', sub: sub || '이 방을 등록한 사람들이 함께 봅니다', label: '채팅', onClose: function () { clearInterval(timer); if (stopWatch) { stopWatch(); stopWatch = null; } } }, [
       msgs,
       h('div', { class: 'quick', role: 'group', 'aria-label': '바로 보내기' }, ['아멘', '함께 기도합니다', '감사합니다', '힘내세요'].map(function (q) {
         return h('button', { type: 'button', onclick: function () { send(q); } }, q);
@@ -49,26 +49,31 @@
       asking = false; if (!s.open()) return;
       if (!l || !l.length) hint.textContent = '아직 글이 없습니다. 먼저 인사를 건네 보세요.';
       put(l, true, true);
+      if (typeof Store.watchChat === 'function') stopWatch = Store.watchChat(room.id, function (list) { if (s.open()) put(list, true, false); });
     }, function (e) { asking = false; hint.textContent = (e && e.message) || '채팅을 불러오지 못했습니다'; hint.className = 'note warn'; });
-    timer = setInterval(poll, 3000);
+    if (typeof Store.watchChat !== 'function') timer = setInterval(poll, 3000);
   }
   window.Views.openChat = openChat;
 
   // ================= 기도 시간 =================
   A.route(/^\/session\/([^/]+)(\/host)?$/, function (ctx, id) {
     var sess, room, live = null, offset = 0, list = [], phase = '', drawn = '', owner = false;
-    var audio = new Audio(), urls = {}, audioFor = null, audioReady = false, needTap = false, pollT = 0, edgeT = 0, sending = false;
+    var audio = new Audio(), urls = {}, audioFor = null, audioReady = false, needTap = false, pollT = 0, edgeT = 0, sending = false, stopWatch = null;
     // 교인이 자기 화면에서만 넘겨 보거나 멈춘 상태. 방장은 쓰지 않는다(방장이 누르면 모두의 화면이 움직인다)
     var myIdx = null, myPaused = false, shown = -2;
-    var guideHold = false, reading = false, readGen = 0;
-    // 방장 음성(WebRTC): hostC 는 내가 보내는 연결, lis 는 내가 듣는 연결. hearing 이면 이 기기의 낭독과 읽어 주기를 쉰다
+    var guideHold = false, reading = false, readGen = 0, secAt = 0, syncAt = 0;
+    // 방장 방송(WebRTC, 음성 또는 영상): hostC 는 내가 보내는 연결, lis 는 내가 받는 연결. hearing 이면 이 기기의 낭독과 읽어 주기를 쉰다
     var R = window.Rtc || null, hostC = null, hostGen = 0, lis = null, lisGen = 0, hearing = false;
+    //   lisMode  교인이 고른 방식 'audio' | 'video' (이 기기에 기억한다)      lisVideo  영상이 실제로 오고 있는가 (방장이 영상을 안 보내면 false)
+    //   blocked  브라우저가 소리를 막았다 (단추를 눌러야 소리가 난다)         userStopped  내가 멈췄다 (이 기도 시간에서는 저절로 다시 받지 않는다)
+    var CAST_KEY = 'hamkke.c004.ui.cast', castMem = 'audio';
+    var lisMode = 'audio', lisState = 'off', lisVideo = false, blocked = false, userStopped = false, autoOk = true;
     var wrap = h('div', { class: 'pray' }), els = {};
     audio.preload = 'auto';
     audio.addEventListener('play', function () { Voice.stop(); U.soundSet('reading', true); });   // 낭독 녹음이 시작되면 음성 안내는 멈춘다
     audio.addEventListener('pause', function () { U.soundSet('reading', false); });
     audio.addEventListener('ended', function () { U.soundSet('reading', false); });
-    ctx.onLeave(function () { clearTimeout(pollT); clearTimeout(edgeT); stopRtc(); audio.pause(); audio.src = ''; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k]); }); });
+    ctx.onLeave(function () { clearTimeout(pollT); clearTimeout(edgeT); if (stopWatch) { stopWatch(); stopWatch = null; } stopRtc(); audio.pause(); audio.src = ''; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k]); }); });
 
     return Store.getSession(id).then(function (s) {
       sess = s; list = s.themes.concat(s.topics);
@@ -79,6 +84,10 @@
         hooks: { before: function () { guideHold = true; if (!audio.paused) audio.pause(); },
           after: function () { guideHold = false; if (!ctx.alive() || phase !== 'live') return; sync(true); if (!Voice.st.speaking) readTopic(); } } });
       apply(r[1]); schedulePoll();
+      // 저장소가 상태를 바로 밀어 주면(Store.watchLive) 받는 즉시 반영한다. 방장이 넘기면 기다림 없이 따라간다.
+      // 아래의 주기적인 물음(heartbeat)은 "함께하는 사람"을 알리는 일로 그대로 이어 간다
+      if (typeof Store.watchLive === 'function') stopWatch = Store.watchLive(id, function (l) { if (ctx.alive() && l) apply(l); });
+      if (stopWatch) { clearTimeout(pollT); pollT = setTimeout(poll, 300); }   // 들어오자마자 "함께하는 사람"으로 알린다
       ctx.every(function () { if (drawn === 'live') { paint(); sync(false); } }, 500);   // 화면이 가려져 그리기가 멈춰도 소리는 맞춘다
       ctx.tick(frame);
     });
@@ -87,7 +96,7 @@
     function elapsed() { if (!live || !live.startedAt) return 0; return ((live.pausedAt || now()) - live.startedAt) / 1000; }
     function vi() { var i = owner || myIdx == null ? live.index : myIdx; return U.clamp(i, 0, Math.max(0, list.length - 1)); }
     function away() { return !owner && (myPaused || myIdx != null); }
-    function schedulePoll() { clearTimeout(pollT); pollT = setTimeout(poll, document.hidden ? 5000 : 2500); }
+    function schedulePoll() { clearTimeout(pollT); pollT = setTimeout(poll, document.hidden || stopWatch ? 5000 : 2500); }
     function poll() {
       if (!ctx.alive()) return;
       if (live && live.status === 'ended') return;
@@ -133,8 +142,8 @@
       s += owner ? '방장이 이전, 멈춤, 다음 단추를 누르면 모두의 화면이 같이 움직입니다. 기도를 마치려면 기도 마치기 단추를 누르세요. '
         : '이전, 멈춤, 다음 단추는 내 화면에서만 움직입니다. 이어서를 누르면 함께 읽는 곳으로 돌아갑니다. ';
       if (hasChat()) s += '채팅하기를 누르면 글로 함께할 수 있습니다. ';
-      if (R && owner && canHost()) s += '음성 보내기를 누르면 방장의 목소리를 모두에게 바로 들려줍니다.';
-      if (R && !owner && canListen()) s += '방장이 목소리를 보내면 방장 음성 듣기 단추가 나타납니다. 누르면 방장의 목소리가 들립니다.';
+      if (R && owner && canHost()) s += '음성 보내기를 누르면 방장의 목소리를 모두에게 바로 들려줍니다. 영상과 함께 보내기를 고르면 방장의 모습도 함께 보냅니다.';
+      if (R && !owner && canListen()) s += '방장이 목소리나 영상을 보내면 저절로 받기 시작하고, 듣기 단추가 나타납니다. 음성만 들을지 영상으로 볼지 고를 수 있습니다.';
       return s;
     }
 
@@ -161,7 +170,7 @@
       var lead = h('span', null, ''), sub = h('small', null, '');
       els.count = function () {
         var diff = U.ms(sess.startAt) - now();
-        if (diff > 0) { lead.textContent = (diff < 3600000 ? Math.max(1, Math.ceil(diff / 60000)) + '분 뒤에' : U.when(sess.startAt) + '에') + ' 함께 기도합니다.'; sub.textContent = room.name + ' · ' + U.when(sess.startAt) + ' · ' + sess.people + '명이 기다리고 있습니다'; }
+        if (diff > 0) { lead.textContent = (diff < 3600000 ? Math.max(1, Math.ceil(diff / 60000)) + '분 뒤에' : U.when(sess.startAt) + '에') + ' 함께 기도합니다.'; sub.textContent = room.name + ' · ' + U.when(sess.startAt) + ' · ' + (live && live.people != null ? live.people : sess.people) + '명이 기다리고 있습니다'; }
         else { lead.textContent = owner ? '시작할 시간입니다.' : '곧 시작합니다.'; sub.textContent = owner ? '"기도 시작"을 누르면 모두의 화면에서 기도가 시작됩니다.' : room.name + ' · 방장이 시작하면 이 화면이 저절로 바뀝니다.'; }
       };
       els.count();
@@ -180,27 +189,33 @@
       els.kind = h('p', { class: 'kind' }); els.title = h('h2'); els.body = h('p'); els.after = h('p', { class: 'after', hidden: true });
       els.topic = h('div', { class: 'topic', 'aria-live': 'polite' }, els.kind, els.title, els.body, els.after);
       els.with = h('p', { class: 'with', hidden: true, role: 'status' });
-      els.tap = h('button', { type: 'button', class: 'btn tonal sm', hidden: true, onclick: function () { needTap = false; els.tap.hidden = true; sync(true); } }, '소리 켜기');
+      els.tap = h('button', { type: 'button', class: 'btn tonal sm', hidden: true, onclick: function () { needTap = false; els.tap.hidden = true; unblock(); sync(true); } }, '소리 켜기');
       els.pauseIc = h('span', { style: 'display:grid' }, U.icon('pause')); els.pauseTx = h('span', null, '멈춤');
       els.pause = h('button', { type: 'button', class: 'btn line sm', onclick: onPause }, els.pauseIc, els.pauseTx);
       var ctl = h('div', { class: 'ctl', role: 'group', 'aria-label': owner ? '모두의 화면 넘기기' : '내 화면에서 넘겨 보기' },
         h('button', { type: 'button', class: 'btn line sm', onclick: function () { step(-1); } }, U.icon('prev'), '이전'),
         els.pause,
         h('button', { type: 'button', class: 'btn line sm', onclick: function () { step(1); } }, '다음', U.icon('next')));
-      // 방장 음성: 방장은 보내고, 교인은 방장이 보내는 동안에만 듣기 단추가 보인다
+      // 방장 방송(음성, 고르면 영상도): 방장은 보내고, 교인은 방장이 보내는 동안에만 받는 단추가 보인다
       var endBtn = owner ? h('button', { type: 'button', class: 'btn line sm', onclick: function () { U.ask('기도를 마칠까요?', '기도 마치기', false, '모두의 화면이 마침으로 바뀌고, 기도를 부탁한 분들에게 소식이 전해집니다.').then(function (ok) { if (ok) act('end'); }); } }, '기도 마치기') : null;
-      // 아래 단추는 한 줄에 모은다. 방장: 채팅하기 · 음성 보내기 · 기도 마치기 / 교인: 채팅하기 · (방장이 보내는 동안만) 방장 음성 듣기
+      // 아래 단추는 한 줄에 모은다. 방장: 채팅하기 · 음성 보내기 · 기도 마치기 / 교인: 채팅하기 · (방장이 보내는 동안만) 듣기 단추 하나 또는 둘
+      // 영상 자리(els.cast)는 기도 제목 위에 둔다. 방장에게는 내 모습 미리보기가 작게, 교인에게는 방장의 영상이 화면 너비로 보인다
+      els.cast = h('div', { class: 'cast', hidden: true });
       if (owner && R && canHost()) {
         els.vBtn = h('button', { type: 'button', class: 'btn line sm', onclick: hostToggle }, '음성 보내기');
         els.vLv = h('i'); els.vTx = h('span', null, '');
         els.vInfo = h('p', { class: 'with', hidden: true, style: 'display:flex;align-items:center;gap:10px;text-align:left' }, els.vTx, h('span', { class: 'lv', 'aria-hidden': 'true' }, els.vLv));
       } else if (!owner && R && canListen()) {
-        els.vBtn = h('button', { type: 'button', class: 'btn sm', hidden: true, onclick: listenToggle }, '방장 음성 듣기');
+        els.vBtn = h('button', { type: 'button', class: 'btn sm', hidden: true, onclick: listenMain }, '방장 음성 듣기');
+        els.vBtn2 = h('button', { type: 'button', class: 'btn sm', hidden: true, onclick: listenOther }, '영상으로 보기');
         els.vInfo = h('p', { class: 'with', hidden: true, role: 'status' });
+        els.video = h('video', { playsinline: '', 'aria-label': '방장의 영상' }); els.video.muted = true;
+        els.audio = h('audio', { hidden: true });
+        els.cast.appendChild(els.video);
       }
-      var acts = h('div', { class: 'acts3' }, chatBtn(), els.vBtn || null, endBtn);
-      wrap.appendChild(els.segs); wrap.appendChild(els.topic);
-      wrap.appendChild(h('div', { class: 'foot' }, els.with, els.tap, ctl, acts.children.length ? acts : null, els.vInfo || null));
+      var acts = h('div', { class: 'acts3' }, chatBtn(), els.vBtn || null, els.vBtn2 || null, endBtn);
+      wrap.appendChild(els.segs); wrap.appendChild(els.cast); wrap.appendChild(els.topic);
+      wrap.appendChild(h('div', { class: 'foot' }, els.with, els.tap, ctl, acts.children.length ? acts : null, els.vInfo || null, els.audio || null));
     }
     // 제목 위 작은 글: 무슨 기도인지, 몇 번째인지, 지금 몇 명이 이 화면에 들어와 있는지
     function kindText(it) { return kindOf(it) + ' · ' + list.length + '개 중 ' + (shown + 1) + '번째 · ' + live.people + '명 참여'; }
@@ -263,7 +278,6 @@
       var st = statusLine(); if (els.with.textContent !== st) { els.with.textContent = st; els.with.hidden = !st; }
       if (list[shown]) { var kt = kindText(list[shown]); if (els.kind.textContent !== kt) els.kind.textContent = kt; }   // 사람 수가 바뀌면 바로 고친다
     }
-    var secAt = 0, syncAt = 0;
     function frame(t) {
       if (drawn === 'scheduled') { if (t - secAt > 1) { secAt = t; if (els.count) els.count(); } return; }
       if (drawn !== 'live') return;
@@ -296,7 +310,7 @@
       slide(); ctlUI(); paint();
     }
 
-    // ----- 방장 음성 -----
+    // ----- 방장 방송: 음성, 고르면 영상도 -----
     function canHost() { try { return !!R.canHost(); } catch (e) { return false; } }
     function canListen() { try { return !!R.canListen(); } catch (e) { return false; } }
     function setHearing(v) {
@@ -304,62 +318,129 @@
       if (v) { if (reading) Voice.stop(); if (!audio.paused) audio.pause(); }
       else if (ctx.alive() && drawn === 'live') { sync(true); readTopic(); }
     }
+    // 방장: 단추를 누르면 음성만 보낼지 영상과 함께 보낼지 묻는다. 영상을 보내는 동안에는 기도 제목 위에 내 모습이 작게 보인다
     function hostUI(state, n) {
       if (!els.vBtn || !owner) return;
       var on = state === 'on', mic = state === 'mic'; U.soundSet('host', on || mic);
-      els.vBtn.textContent = on ? '음성 멈춤' : mic ? '마이크 허락' : '음성 보내기';
+      els.vBtn.textContent = on ? '방송 멈춤' : mic ? '마이크 허락' : '음성 보내기';
       els.vBtn.classList.toggle('tonal', on || mic); els.vBtn.classList.toggle('line', !on && !mic);
       els.vInfo.hidden = !on; if (!on) els.vLv.style.width = '0';
       if (n != null) els.vTx.textContent = n + '명이 듣고 있습니다';
     }
+    function showPreview(stream) {
+      if (!els.cast || !owner) return;
+      var v = h('video', { playsinline: '', 'aria-label': '내 모습 미리보기' }); v.muted = true; v.autoplay = true;
+      try { v.srcObject = stream; } catch (e) { return; }
+      U.clear(els.cast); els.cast.appendChild(v); els.cast.classList.add('mine'); els.cast.hidden = false;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }
+    function clearPreview() { if (!els.cast || !owner) return; U.clear(els.cast); els.cast.hidden = true; }
     function hostToggle() {
-      if (hostC) { var c0 = hostC; hostC = null; hostGen++; try { c0.stop(); } catch (e) {} hostUI('off'); return; }
+      if (hostC) { var c0 = hostC; hostC = null; hostGen++; try { c0.stop(); } catch (e) {} hostUI('off'); clearPreview(); return; }
+      var s = U.sheet({ title: '방장 방송', sub: '무엇을 보낼까요?', fit: true }, h('div', { class: 'form' },
+        h('p', { class: 'note' }, '이 기도 시간에 들어와 있는 분들에게 바로 전해집니다. 영상은 통신을 많이 써서, 영상으로 보는 사람이 열 명 안쪽일 때 알맞습니다.'),
+        h('button', { type: 'button', class: 'btn', onclick: function () { s.close(); hostStart(false); } }, '음성만 보내기'),
+        h('button', { type: 'button', class: 'btn tonal', onclick: function () { s.close(); hostStart(true); } }, '영상과 함께 보내기')));
+    }
+    function hostStart(video) {
+      if (hostC || phase !== 'live') return;
       var my = ++hostGen, dead = false, c = null;
       hostUI('mic', 0);
       try {
         c = R.host(id, {
           onState: function (state, info) {
             if (my !== hostGen) return;
-            if (state === 'error') { dead = true; hostC = null; hostUI('off'); U.toast(info || '음성을 보내지 못했습니다'); }
-            else if (state === 'off') { dead = true; hostC = null; hostUI('off'); }
-            else hostUI(state);
+            if (state === 'error') { dead = true; hostC = null; hostUI('off'); clearPreview(); U.toast(info || '방송을 보내지 못했습니다'); }
+            else if (state === 'off') { dead = true; hostC = null; hostUI('off'); clearPreview(); }
+            else { hostUI(state); if (state === 'on' && info && info.note) U.toast(info.note); }
           },
           onCount: function (n) { if (my === hostGen && els.vTx) els.vTx.textContent = (Number(n) || 0) + '명이 듣고 있습니다'; },
-          onLevel: function (v) { if (my === hostGen && els.vLv) els.vLv.style.width = (U.clamp(Number(v) || 0, 0, 1) * 100).toFixed(0) + '%'; }
-        });
-      } catch (e) { dead = true; hostUI('off'); U.toast((e && e.message) || '음성을 보내지 못했습니다'); }
+          onLevel: function (v) { if (my === hostGen && els.vLv) els.vLv.style.width = (U.clamp(Number(v) || 0, 0, 1) * 100).toFixed(0) + '%'; },
+          onPreview: function (stream) { if (my === hostGen) showPreview(stream); }
+        }, { video: !!video });
+      } catch (e) { dead = true; hostUI('off'); clearPreview(); U.toast((e && e.message) || '방송을 보내지 못했습니다'); }
       if (!dead) hostC = c;
     }
-    function listenUI(state) {
+
+    // 교인: 방장이 보내는 동안, 기억해 둔 방식(음성만 / 영상)으로 저절로 받기 시작한다. 단추로 바꾸거나 멈춘다.
+    // (상태 변수 lisMode, lisVideo, blocked, userStopped, autoOk 는 이 화면 함수의 맨 위에 있다)
+    function castPref() { try { var v = localStorage.getItem(CAST_KEY); return v === 'video' || v === 'audio' ? v : castMem; } catch (e) { return castMem; } }
+    function castSave(m) { castMem = m; try { localStorage.setItem(CAST_KEY, m); } catch (e) {} }
+    function listenUI() {
       if (!els.vBtn || owner) return;
-      var on = state === 'connecting' || state === 'live' || state === 'retry';
-      els.vBtn.textContent = on ? '듣기 멈춤' : '방장 음성 듣기';
+      var on = !!lis, sending = !!(live && live.voiceOn), canV = !!(live && live.videoOn);
+      els.vBtn.hidden = !on && !sending;
+      els.vBtn.textContent = on ? '듣기 멈춤' : canV ? '음성만 듣기' : '방장 음성 듣기';
       els.vBtn.classList.toggle('tonal', on);
-      els.vInfo.hidden = !on;
-      els.vInfo.textContent = state === 'connecting' ? '연결하는 중입니다' : state === 'live' ? '방장 음성을 듣고 있습니다' : state === 'retry' ? '다시 연결하는 중입니다' : '';
-      els.vBtn.hidden = !on && !(live && live.voiceOn);
+      els.vBtn2.hidden = !(canV && (on || sending));
+      els.vBtn2.textContent = on && lisMode === 'video' ? '음성만 듣기' : '영상으로 보기';
+      els.vBtn2.classList.toggle('line', on);
+      // 영상 자리는 영상으로 받는 동안에만 편다. 방장이 영상을 보내지 않으면 접고 한 줄로 알린다
+      els.cast.hidden = !(on && lisMode === 'video' && !(lisState === 'live' && !lisVideo));
+      var t = !on ? '' : blocked ? '소리가 막혀 있습니다. 위의 "소리 켜기"를 눌러 주세요'
+        : lisState === 'connecting' ? '연결하는 중입니다' : lisState === 'retry' ? '다시 연결하는 중입니다'
+        : lisMode === 'video' ? (lisVideo ? '방장의 영상을 보고 있습니다' : '방장이 영상은 보내지 않고 있습니다') : '방장 음성을 듣고 있습니다';
+      els.vInfo.textContent = t; els.vInfo.hidden = !t;
+      if (els.tap) els.tap.hidden = !(blocked || needTap);
     }
-    function listenToggle() {   // Rtc.listen 은 단추를 누른 바로 이 자리에서 불러야 브라우저가 소리를 허락한다
-      if (lis) { var c0 = lis; lis = null; lisGen++; try { c0.stop(); } catch (e) {} setHearing(false); listenUI('off'); return; }
+    // 연결된 뒤에도 소리가 멈춰 있으면 브라우저가 막은 것이다(단추를 누르지 않고 저절로 받기 시작했을 때). 눌러 달라고 알린다
+    function checkSound(my) {
+      setTimeout(function () {
+        if (my !== lisGen || !lis || !els.audio || !els.audio.paused) return;
+        var p = null; try { p = els.audio.play(); } catch (e) {}
+        if (p && p.then) p.then(null, function (e) { if (my === lisGen && lis && e && e.name === 'NotAllowedError') { blocked = true; listenUI(); } });
+      }, 400);
+    }
+    function unblock() {
+      if (!blocked) return; blocked = false;
+      if (els.audio) { var p = els.audio.play(); if (p && p.catch) p.catch(function () {}); }
+      if (els.video && els.video.srcObject) { var q = els.video.play(); if (q && q.catch) q.catch(function () {}); }
+      listenUI();
+    }
+    function startListen(mode, byUser) {
+      if (lis) { var c0 = lis; lis = null; lisGen++; try { c0.stop(); } catch (e) {} }
+      if (byUser) { castSave(mode); userStopped = false; }
       var my = ++lisGen, dead = false, c = null;
-      setHearing(true); listenUI('connecting');
+      lisMode = mode; lisState = 'connecting'; lisVideo = false; blocked = false;
+      setHearing(true);
+      function fell(text) { dead = true; lis = null; lisState = 'off'; blocked = false; setHearing(false); listenUI(); if (text) U.toast(text); }
       try {
         c = R.listen(id, { onState: function (state, info) {
           if (my !== lisGen) return;
-          if (state === 'connecting' || state === 'live' || state === 'retry') { setHearing(true); listenUI(state); return; }
-          dead = true; lis = null; setHearing(false); listenUI('off');
-          if (state === 'ended') U.toast('방장이 음성 보내기를 멈췄습니다');
-          else if (state === 'error') U.toast(info || '방장 음성을 듣지 못했습니다');
-        } });
-      } catch (e) { dead = true; setHearing(false); listenUI('off'); U.toast((e && e.message) || '방장 음성을 듣지 못했습니다'); }
+          if (state === 'connecting' || state === 'live' || state === 'retry') {
+            lisState = state;
+            if (state === 'live') { lisVideo = !!(info && info.video); checkSound(my); }
+            setHearing(true); listenUI(); return;
+          }
+          if (state === 'error') autoOk = false;
+          fell(state === 'ended' ? '방장이 보내기를 멈췄습니다' : state === 'error' ? (info || '방장의 방송을 받지 못했습니다') : '');
+        } }, { video: mode === 'video', videoEl: els.video, audio: els.audio });
+      } catch (e) { autoOk = false; fell((e && e.message) || '방장의 방송을 받지 못했습니다'); }
       if (!dead) lis = c;
+      listenUI();
     }
-    function voiceUI() { if (!owner && els.vBtn && !lis) listenUI('off'); }
+    function stopListen(byUser) {
+      if (lis) { var c0 = lis; lis = null; lisGen++; try { c0.stop(); } catch (e) {} }
+      lisState = 'off'; blocked = false; if (byUser) userStopped = true;
+      setHearing(false); listenUI();
+    }
+    // Rtc.listen 은 단추를 누른 바로 이 자리에서 부르는 것이 가장 확실하다 (브라우저가 소리를 허락하는 조건)
+    function listenMain() { if (lis) stopListen(true); else startListen('audio', true); }
+    function listenOther() { startListen(lis && lisMode === 'video' ? 'audio' : 'video', true); }
+    // 상태가 바뀔 때마다 불린다. 방장이 보내는 중인데 내가 받고 있지 않으면, 기억한 방식으로 저절로 받기 시작한다
+    function voiceUI() {
+      if (owner || !els.vBtn) return;
+      if (live && !live.voiceOn && !lis) autoOk = true;      // 방장이 멈췄다가 다시 보내면 또 저절로 받는다 (내가 멈춘 경우는 빼고)
+      if (drawn === 'live' && live && live.voiceOn && !lis && !userStopped && autoOk) { autoOk = false; startListen(castPref() === 'video' && live.videoOn ? 'video' : 'audio', false); return; }
+      listenUI();
+    }
     function stopRtc() {
       hostGen++; lisGen++;
-      if (hostC) { try { hostC.stop(); } catch (e) {} hostC = null; }
+      if (hostC) { try { hostC.stop(); } catch (e) {} hostC = null; U.soundSet('host', false); }
       if (lis) { try { lis.stop(); } catch (e) {} lis = null; }
-      hearing = false;
+      if (hearing) U.soundSet('voice', false);
+      hearing = false; lisState = 'off'; blocked = false;
+      clearPreview(); if (els.cast) els.cast.hidden = true;
     }
 
     // ----- 마침 -----

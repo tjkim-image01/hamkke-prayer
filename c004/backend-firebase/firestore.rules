@@ -1,0 +1,250 @@
+// 함께 기도해요 · Firestore 보안 규칙
+// 파이어베이스 콘솔의 Firestore > 규칙(Rules) 탭에 이 글을 통째로 붙여 넣고 "게시(Publish)"를 누른다.
+// 서버가 따로 없으므로, 누가 무엇을 읽고 쓸 수 있는지는 이 규칙이 전부다. 화면 쪽 짝은 app/js/store-firebase.js 이다.
+//
+// 자료가 놓이는 곳
+//   secret/church                          { code }            교회 코드. 콘솔에서 손으로 만든다. 누구도 읽지 못한다(규칙만 본다)
+//   users/{uid}                            { name, ... }       본인만
+//   users/{uid}/rooms/{roomId}             내가 등록한 방과 알람   본인만
+//   users/{uid}/requests/{requestId}       내가 부탁한 기도       본인만
+//   pastors/{uid}                          { code }            교회 코드가 맞아야 만들 수 있다. 있으면 목사님
+//   rooms/{roomId}                         방(이름, 소개, 방장, 사람 수)   로그인한 누구나 읽음
+//   rooms/{roomId}/private/info            { inviteCode, discordUrl }   그 방 사람만
+//   rooms/{roomId}/members/{uid}           등록의 근거. 이 문서가 있으면 그 방 사람
+//   rooms/{roomId}/inbox/{requestId}       기도 신청. 작성자 uid 를 담지 않는다. 목록은 방장만
+//   rooms/{roomId}/posts/{requestId}       방에 바로 올라간 유튜브
+//   rooms/{roomId}/notices/{id}            공지
+//   rooms/{roomId}/chat/{id}               채팅
+//   rooms/{roomId}/sessions/{id}           기도 시간(진행 상태 포함)
+//   rooms/{roomId}/sessions/{id}/present/{uid}          지금 함께하는 사람
+//   rooms/{roomId}/sessions/{id}/rtcHost/{id}           방장 음성 신호: 교인 → 방장
+//   rooms/{roomId}/sessions/{id}/rtcTo/{uid}/msgs/{id}  방장 음성 신호: 방장 → 그 교인
+//   codes/{CODE}                           { roomId }          초대 코드로 방 찾기. 코드를 정확히 알아야 읽힌다
+//   gatherings, sermons, themes            교회 모임, 설교, 기도 주제   읽기는 모두, 쓰기는 목사님
+//   audio/{id}, audio/{id}/chunks/{n}      음성(조각내어 담는다)
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function roomDoc(roomId) { return /databases/$(database)/documents/rooms/$(roomId); }
+    function memberDoc(roomId, userId) { return /databases/$(database)/documents/rooms/$(roomId)/members/$(userId); }
+    function isMember(roomId) { return signedIn() && exists(memberDoc(roomId, me())); }
+    function isOwner(roomId) { return signedIn() && get(roomDoc(roomId)).data.ownerId == me(); }
+    function isPastor() { return signedIn() && exists(/databases/$(database)/documents/pastors/$(me())); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---------- 교회 코드: 아무도 읽고 쓰지 못한다. 아래 pastors 규칙의 get() 만 본다 ----------
+    match /secret/{doc=**} { allow read, write: if false; }
+
+    // ---------- 나 ----------
+    match /users/{userId} {
+      allow read: if signedIn() && me() == userId;
+      allow create, update: if signedIn() && me() == userId
+        && (!('name' in request.resource.data) || text(request.resource.data.name, 20));
+      allow delete: if false;
+      match /rooms/{roomId} { allow read, write: if signedIn() && me() == userId; }
+      match /requests/{requestId} { allow read, write: if signedIn() && me() == userId; }
+    }
+
+    // ---------- 목사님: 교회 코드가 맞아야 만들어진다 ----------
+    match /pastors/{userId} {
+      allow get: if signedIn() && me() == userId;
+      allow create: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.size() > 0
+        && request.resource.data.code == get(/databases/$(database)/documents/secret/church).data.code;
+      allow list, update, delete: if false;
+    }
+
+    // ---------- 초대 코드로 방 찾기: 코드를 정확히 아는 사람만 ----------
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['roomId'])
+        && request.resource.data.roomId is string
+        && getAfter(roomDoc(request.resource.data.roomId)).data.ownerId == me()
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)/private/info).data.inviteCode == code;
+      allow update, delete: if false;
+    }
+
+    // ---------- 기도방 ----------
+    function validRoom(d) {
+      return d.keys().hasOnly(['name', 'intro', 'joinMode', 'acceptRequests', 'ownerId', 'ownerName', 'schedule', 'memberCount', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && text(d.intro, 500) && d.joinMode in ['code', 'open'] && d.acceptRequests is bool
+        && text(d.ownerName, 20) && text(d.schedule, 60) && d.memberCount is int && text(d.createdAt, 40);
+    }
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      // 만드는 사람이 방장이고, 같은 묶음에서 자기 등록(members)도 함께 만들어야 한다
+      allow create: if signedIn() && validRoom(request.resource.data)
+        && request.resource.data.ownerId == me() && request.resource.data.memberCount == 1
+        && existsAfter(memberDoc(roomId, me()));
+      allow update: if signedIn() && (
+        // 방장: 방장과 사람 수는 못 바꾼다
+        (resource.data.ownerId == me() && validRoom(request.resource.data)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.memberCount == resource.data.memberCount
+          && request.resource.data.createdAt == resource.data.createdAt)
+        // 등록하는 사람: 사람 수만 하나 올린다. 같은 묶음에서 자기 등록이 새로 생겨야 한다
+        || (onlyChanged(['memberCount']) && request.resource.data.memberCount == resource.data.memberCount + 1
+          && !exists(memberDoc(roomId, me())) && existsAfter(memberDoc(roomId, me())))
+        // 해제하는 사람: 사람 수만 하나 내린다. 같은 묶음에서 자기 등록이 지워져야 한다
+        || (onlyChanged(['memberCount']) && request.resource.data.memberCount == resource.data.memberCount - 1
+          && exists(memberDoc(roomId, me())) && !existsAfter(memberDoc(roomId, me()))));
+      allow delete: if false;
+
+      // 초대 코드와 통화 주소: 그 방 사람만 읽는다
+      match /private/{docId} {
+        allow read: if isMember(roomId);
+        allow create: if signedIn() && docId == 'info'
+          && getAfter(roomDoc(roomId)).data.ownerId == me()
+          && request.resource.data.keys().hasOnly(['inviteCode', 'discordUrl'])
+          && request.resource.data.inviteCode is string && request.resource.data.inviteCode.matches('^[A-Z0-9]{6}$')
+          && text(request.resource.data.discordUrl, 500);
+        allow update: if isOwner(roomId) && onlyChanged(['discordUrl']) && text(request.resource.data.discordUrl, 500);
+        allow delete: if false;
+      }
+
+      // 등록. 코드 방은 초대 코드가 맞아야 하고, 누구나 방은 그냥 된다. 남의 이름으로는 못 한다
+      match /members/{userId} {
+        allow read: if isMember(roomId);
+        allow create: if signedIn() && userId == me()
+          && request.resource.data.keys().hasOnly(['role', 'name', 'joinedAt', 'code'])
+          && text(request.resource.data.name, 20) && text(request.resource.data.joinedAt, 40)
+          && (
+            // 방장: 방을 만드는 바로 그 묶음에서만
+            (request.resource.data.role == 'owner' && !exists(roomDoc(roomId)) && getAfter(roomDoc(roomId)).data.ownerId == me())
+            // 교인: 사람 수를 하나 올리는 묶음에서, 코드 방이면 코드가 맞아야
+            || (request.resource.data.role == 'member'
+              && getAfter(roomDoc(roomId)).data.memberCount == get(roomDoc(roomId)).data.memberCount + 1
+              && (get(roomDoc(roomId)).data.joinMode == 'open'
+                || (request.resource.data.code is string
+                  && request.resource.data.code == get(/databases/$(database)/documents/rooms/$(roomId)/private/info).data.inviteCode))));
+        allow update: if signedIn() && userId == me() && onlyChanged(['name']) && text(request.resource.data.name, 20);
+        allow delete: if signedIn() && userId == me() && resource.data.role != 'owner'
+          && getAfter(roomDoc(roomId)).data.memberCount == get(roomDoc(roomId)).data.memberCount - 1;
+      }
+
+      // 기도 신청. 누가 썼는지 알 수 있는 값(uid)을 담을 자리가 없다. 가린 신청은 이름도 담지 못한다.
+      // 목록은 방장만 읽는다. 쓴 사람은 자기만 아는 문서 id 로 하나씩 읽어 상태를 본다.
+      function validAsk(d) {
+        return d.kind in ['text', 'youtube'] && text(d.text, 2000) && text(d.youtubeUrl, 500)
+          && d.anonymous is bool && (d.authorName == null || (d.anonymous == false && text(d.authorName, 20)))
+          && text(d.createdAt, 40);
+      }
+      match /inbox/{requestId} {
+        allow get: if isMember(roomId);
+        allow list: if isOwner(roomId);
+        allow create: if isMember(roomId) && get(roomDoc(roomId)).data.acceptRequests == true
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'youtubeUrl', 'anonymous', 'authorName', 'status', 'sessionId', 'prayedAt', 'people', 'removed', 'createdAt'])
+          && request.resource.data.keys().hasAll(['kind', 'text', 'youtubeUrl', 'anonymous', 'authorName', 'status', 'sessionId', 'prayedAt', 'people', 'removed', 'createdAt'])
+          && validAsk(request.resource.data)
+          && request.resource.data.status == (request.resource.data.kind == 'youtube' ? 'posted' : 'received')
+          && request.resource.data.sessionId == null && request.resource.data.prayedAt == null
+          && request.resource.data.people == 0 && request.resource.data.removed == false;
+        allow update: if isOwner(roomId) && onlyChanged(['status', 'sessionId', 'prayedAt', 'people', 'removed'])
+          && request.resource.data.status in ['received', 'included', 'prayed', 'posted'];
+        allow delete: if false;
+      }
+      // 방에 바로 올라간 유튜브 영상
+      match /posts/{requestId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && get(roomDoc(roomId)).data.acceptRequests == true
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'youtubeUrl', 'anonymous', 'authorName', 'createdAt'])
+          && request.resource.data.keys().hasAll(['kind', 'text', 'youtubeUrl', 'anonymous', 'authorName', 'createdAt'])
+          && validAsk(request.resource.data) && request.resource.data.kind == 'youtube';
+        allow delete: if isOwner(roomId);
+        allow update: if false;
+      }
+
+      // 공지: 그 방 사람이 읽고 방장만 쓴다
+      match /notices/{noticeId} {
+        allow read: if isMember(roomId);
+        allow create, update: if isOwner(roomId) && request.resource.data.title is string && request.resource.data.title.size() <= 100 && text(request.resource.data.body, 5000);
+        allow delete: if isOwner(roomId);
+      }
+
+      // 채팅: 그 방 사람이 읽고, 자기 uid 로만 쓴다. 200자까지
+      match /chat/{msgId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId)
+          && request.resource.data.keys().hasOnly(['uid', 'userName', 'text', 'at'])
+          && request.resource.data.uid == me() && text(request.resource.data.userName, 20)
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isOwner(roomId);     // 오래된 글 덜어 내기
+      }
+
+      // 기도 시간: 그 방 사람이 읽고 방장만 쓴다. 진행 상태(live)와 방장 음성 표시(voice)도 이 문서 안에 있다
+      match /sessions/{sessionId} {
+        allow read: if isMember(roomId);
+        allow create, update: if isOwner(roomId)
+          && request.resource.data.status in ['scheduled', 'live', 'ended']
+          && request.resource.data.startMs is number && request.resource.data.topics is list && request.resource.data.topics.size() <= 50;
+        allow delete: if isOwner(roomId);
+
+        // 지금 함께하는 사람: 자기 것만, 서버 시각으로만 적는다
+        match /present/{userId} {
+          allow read: if isMember(roomId);
+          allow create, update: if isMember(roomId) && userId == me()
+            && request.resource.data.keys().hasOnly(['at', 'amen'])
+            && request.resource.data.at == request.time
+            && (!('amen' in request.resource.data) || (request.resource.data.amen is int && request.resource.data.amen >= 0 && request.resource.data.amen <= 100000));
+          allow delete: if false;
+        }
+        // 방장 음성 신호 (교인 → 방장): 자기 uid 로만 쓰고, 방장만 읽는다
+        match /rtcHost/{msgId} {
+          allow read, delete: if isOwner(roomId);
+          allow create: if isMember(roomId)
+            && request.resource.data.keys().hasOnly(['from', 'fromName', 'type', 'tag', 'data', 'at'])
+            && request.resource.data.from == me() && text(request.resource.data.fromName, 20)
+            && request.resource.data.type in ['offer', 'bye'] && text(request.resource.data.tag, 16) && text(request.resource.data.data, 20000)
+            && request.resource.data.at == request.time;
+          allow update: if false;
+        }
+        // 방장 음성 신호 (방장 → 교인): 방장만 쓰고, 그 교인만 읽는다
+        match /rtcTo/{userId}/msgs/{msgId} {
+          allow read, delete: if signedIn() && userId == me();
+          allow create: if isOwner(roomId)
+            && request.resource.data.keys().hasOnly(['type', 'tag', 'data', 'at'])
+            && request.resource.data.type in ['answer', 'bye'] && text(request.resource.data.tag, 16) && text(request.resource.data.data, 20000)
+            && request.resource.data.at == request.time;
+          allow update: if false;
+        }
+      }
+    }
+
+    // ---------- 교회 전체: 읽기는 로그인한 누구나, 쓰기는 목사님 ----------
+    match /gatherings/{id} { allow read: if signedIn(); allow write: if isPastor(); }
+    match /sermons/{id} { allow read: if signedIn(); allow write: if isPastor(); }
+    match /themes/{id} { allow read: if signedIn(); allow write: if isPastor(); }
+
+    // ---------- 음성: Cloud Storage 대신 문서에 조각내어 담는다 (조각 하나 700KB, 음성 하나 5MB 까지) ----------
+    match /audio/{audioId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['mimeType', 'durationSec', 'size', 'chunks', 'ownerId', 'createdAt'])
+        && request.resource.data.ownerId == me() && text(request.resource.data.mimeType, 100)
+        && request.resource.data.durationSec is number
+        && request.resource.data.size is int && request.resource.data.size > 0 && request.resource.data.size <= 5242880
+        && request.resource.data.chunks is int && request.resource.data.chunks >= 1 && request.resource.data.chunks <= 8;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerId == me();
+      match /chunks/{n} {
+        allow read: if signedIn();
+        allow create: if signedIn() && n.matches('^[0-7]$')
+          && get(/databases/$(database)/documents/audio/$(audioId)).data.ownerId == me()
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 720000;
+        allow update: if false;
+        allow delete: if signedIn() && get(/databases/$(database)/documents/audio/$(audioId)).data.ownerId == me();
+      }
+    }
+  }
+}

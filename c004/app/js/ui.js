@@ -375,7 +375,8 @@
         guide: '화면을 열지 못했습니다. ' + msg + '. 다시 해 보기 단추를 눌러 주세요.',
         body: [h('p', { class: 'lead' }, msg), h('div', { class: 'acts' },
           h('button', { type: 'button', class: 'btn', onclick: function () { render(); } }, '다시 해 보기'),
-          window.StoreConfig && StoreConfig.url && window.Views && Views.openSheetSetup ? h('button', { type: 'button', class: 'btn line', onclick: function () { Views.openSheetSetup(); } }, '구글 시트 연결 살펴보기') : null)] });
+          window.STORE_KIND === 'firebase' && window.Views && Views.openFirebaseSetup ? h('button', { type: 'button', class: 'btn line', onclick: function () { Views.openFirebaseSetup(); } }, '파이어베이스 연결 살펴보기')
+            : window.StoreConfig && StoreConfig.url && window.Views && Views.openSheetSetup ? h('button', { type: 'button', class: 'btn line', onclick: function () { Views.openSheetSetup(); } }, '구글 시트 연결 살펴보기') : null)] });
     });
   }
   function boot() {

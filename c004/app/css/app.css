@@ -189,6 +189,10 @@ details.fold[open] summary{border-bottom:2px solid var(--line)}
 .topic h2{font-size:1.55rem;font-weight:800;letter-spacing:-.035em;line-height:1.35}
 .topic p{font-size:1.15rem;line-height:1.75;white-space:pre-line}
 .topic .after{font-family:var(--font);font-size:.95rem;font-weight:700;color:var(--acc-deep);line-height:1.55}
+/* 방장 방송의 영상 자리: 기도 제목 위. 교인에게는 방장의 영상이 화면 너비로, 방장에게는 내 모습이 작게 보인다 */
+.cast{flex:none;padding:10px 20px 0}
+.cast video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#1c1c1a;object-fit:cover}
+.cast.mine video{width:30%;min-width:6.5rem;transform:scaleX(-1)}
 .foot{padding:10px 18px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:10px;border-top:2px solid var(--line);background:var(--bg)}
 .with{font-size:.85rem;font-weight:600;color:var(--sub);text-align:center}
 .amen{position:relative;min-height:4rem;font-size:1.4rem;border-radius:20px;justify-content:space-between;padding:.6rem 1.4rem}
@@ -204,7 +208,7 @@ details.fold[open] summary{border-bottom:2px solid var(--line)}
 .ctl{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px}
 /* 기도 시간 아래 단추 한 줄: 단추가 하나든 셋이든 같은 너비로 나눈다 */
 .acts3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-.acts3 .btn{padding-inline:.3rem;font-size:.9rem;min-width:0}
+.acts3 .btn{padding-inline:.3rem;font-size:.9rem;min-width:0;line-height:1.2}
 .acts3 [hidden]{display:none}
 .ctl .btn{gap:.3rem;padding-inline:.3rem;min-width:0}
 .ctl svg{width:1.15rem;height:1.15rem;flex:none}

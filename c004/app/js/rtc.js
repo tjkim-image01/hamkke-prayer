@@ -7,19 +7,26 @@
 
    쓰는 법
      Rtc.canHost() / Rtc.canListen()
-     var c = Rtc.host(sessionId, { onState(state, info), onCount(n), onLevel(v) });   c.stop(); c.mute(true)
-         state: 'mic' → 'on' → 'off' | 'error'(info = 보여 줄 문장)
-     var c = Rtc.listen(sessionId, { onState(state, info) });                         c.stop()
-         state: 'connecting' → 'live' → 'retry' → 'live' … | 'ended' | 'off' | 'error'
-     Rtc.listen 은 단추를 누른 그 순간에 불러야 한다 (브라우저가 소리를 허락하는 조건).
+     var c = Rtc.host(sessionId, { onState(state, info), onCount(n), onLevel(v), onPreview(stream) }, { video: true|false });
+         c.stop(); c.mute(true); c.camera(false)
+         state: 'mic' → 'on'(info = { video: 영상도 보내는가, note: 알릴 말 }) → 'off' | 'error'(info = 보여 줄 문장)
+         video:true 면 카메라도 켜서 영상까지 보낸다. 카메라를 못 쓰면 음성만 보내고 note 로 알린다. onPreview 는 내 모습을 보여 줄 줄기.
+     var c = Rtc.listen(sessionId, { onState(state, info) }, { video: true|false, videoEl: <video> });   c.stop()
+         state: 'connecting' → 'live'(info = { video: 영상이 오고 있는가 }) → 'retry' → 'live' … | 'ended' | 'off' | 'error'
+         video:true 면 영상도 받아 videoEl 에 튼다. false 면 음성만 받는다 (방장이 영상을 보내고 있어도 음성만 온다).
+     Rtc.listen 은 단추를 누른 그 순간에 부르는 것이 가장 확실하다 (브라우저가 소리를 허락하는 조건).
 
    알아 둘 것
    - 통신망에 따라 직접 연결이 막히는 곳이 있다. 그때는 중계 서버(TURN)가 있어야 하고, 주소를
      config.js 의 APP_CONFIG.iceServers 에 넣으면 여기서 쓴다. 넣지 않으면 공개 STUN 만 쓴다.
-   - 방장 기기가 듣는 사람 수만큼 따로 보내므로 많아야 수십 명까지다. */
+   - 방장 기기가 듣는 사람 수만큼 따로 보내므로 음성은 많아야 수십 명까지다.
+   - 영상은 훨씬 무겁다. 보는 사람마다 따로 보내므로 방장의 올리는 속도가 (보는 사람 수 × VIDEO_KBPS)만큼 필요하다.
+     그래서 화질을 낮게(360p, 초당 15장, 350kbps) 묶어 두었다. 영상으로 보는 사람은 열 명 안쪽을 생각한 구조다. */
 (function () {
   'use strict';
   var POLL_HOST = 1500, POLL_LISTEN = 1200, ANSWER_WAIT = 20000, GATHER_WAIT = 2500, MAX_TRIES = 3;
+  var VIDEO_KBPS = 350, VIDEO = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 20 } };
+  var AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   var PC = window.RTCPeerConnection || window.webkitRTCPeerConnection || null;
   function noop() {}
   function ice() {
@@ -60,6 +67,9 @@
       var pc = new PC({ iceServers: ice() }), me = { pc: pc };
       peers[m.from] = me;
       stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, stream); });
+      // 영상은 받겠다고 한 사람에게만 보낸다 (보내 온 신호에 영상 자리가 있을 때)
+      var wantsVideo = /(^|\n)m=video /.test(m.data || ''), vSender = null;
+      if (wantsVideo) stream.getVideoTracks().forEach(function (t) { vSender = pc.addTrack(t, stream); });
       pc.ondatachannel = function (ev) { me.dc = ev.channel; };   // 듣는 쪽이 연 알림 길. 멈출 때 여기로 바로 알린다
       pc.onconnectionstatechange = function () {
         if (peers[m.from] !== me) return;
@@ -68,7 +78,10 @@
       pc.setRemoteDescription({ type: 'offer', sdp: m.data })
         .then(function () { return pc.createAnswer(); })
         .then(function (a) { return pc.setLocalDescription(a); })
-        .then(function () { return gathered(pc); })
+        .then(function () {
+          if (vSender) { try { var ps = vSender.getParameters(); if (!ps.encodings || !ps.encodings.length) ps.encodings = [{}]; ps.encodings[0].maxBitrate = VIDEO_KBPS * 1000; vSender.setParameters(ps).then(noop, noop); } catch (e) {} }
+          return gathered(pc);
+        })
         .then(function () { if (dead || peers[m.from] !== me) return; return store.rtcSend(sessionId, { to: m.from, type: 'answer', tag: m.tag, data: pc.localDescription.sdp }); })
         .catch(function () { if (peers[m.from] === me) drop(m.from); });
     }
@@ -104,15 +117,30 @@
       if (started) store.rtcSend(sessionId, { type: 'off' }).then(noop, noop);
       state('off');
     }
-    if (!canHost() && !opts.stream) { dead = true; setTimeout(function () { state('error', '이 브라우저에서는 음성을 보낼 수 없습니다'); }, 0); return { stop: noop, mute: noop }; }
+    if (!canHost() && !opts.stream) { dead = true; setTimeout(function () { state('error', '이 브라우저에서는 음성을 보낼 수 없습니다'); }, 0); return { stop: noop, mute: noop, camera: noop }; }
     state('mic');
-    (stream ? Promise.resolve(stream) : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }))
-      .then(function (s) { stream = s; if (dead) { shut(); return null; } return store.rtcSend(sessionId, { type: 'on' }); })
-      .then(function (r) { if (dead || r === null) return; started = true; state('on'); count(); meter(); loop(); })
+    var note = '';
+    function open() {
+      if (stream) return Promise.resolve(stream);
+      if (!opts.video) return navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: false });
+      // 카메라를 못 쓰면(없거나 막았거나 다른 앱이 쓰는 중) 음성만이라도 보낸다
+      return navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: VIDEO }).catch(function () {
+        return navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: false }).then(function (s) { note = '카메라를 쓸 수 없어 음성만 보냅니다'; return s; });
+      });
+    }
+    open()
+      .then(function (s) { stream = s; if (dead) { shut(); return null; } return store.rtcSend(sessionId, { type: 'on', video: s.getVideoTracks().length > 0 }); })
+      .then(function (r) {
+        if (dead || r === null) return;
+        var hasVideo = stream.getVideoTracks().length > 0;
+        started = true; state('on', { video: hasVideo, note: note }); count(); meter(); loop();
+        if (hasVideo && cb.onPreview) { try { cb.onPreview(stream); } catch (e) {} }
+      })
       .catch(function (e) { if (dead) return; dead = true; shut(); state('error', micMessage(e)); });
     return {
       stop: stop,
-      mute: function (on) { if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !on; }); }
+      mute: function (on) { if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !on; }); },
+      camera: function (on) { if (stream) stream.getVideoTracks().forEach(function (t) { t.enabled = !!on; }); }   // 잠깐 가릴 때
     };
   }
 
@@ -120,19 +148,25 @@
   function listen(sessionId, cb, opts) {
     cb = cb || {}; opts = opts || {};
     var store = opts.store || window.Store, pc = null, dead = false, tries = 0, timer = 0, lostTimer = 0, after = 0, tag = '';
-    var out = null, audio = null;
+    var out = null, audio = null, vout = null, videoEl = opts.video ? (opts.videoEl || null) : null;
     function state(s, info) { try { (cb.onState || noop)(s, info); } catch (e) {} }
     // 누른 순간에 소리 낼 자리를 먼저 틀어 둔다. 소리 줄기는 연결된 뒤에 여기에 꽂는다
     try {
       out = new MediaStream(); audio = opts.audio || new Audio();
       audio.autoplay = true; audio.playsInline = true; audio.setAttribute('playsinline', ''); audio.srcObject = out;
       var p = audio.play(); if (p && p.catch) p.catch(noop);
+      if (opts.video) { vout = new MediaStream(); if (videoEl) { videoEl.muted = true; videoEl.playsInline = true; videoEl.setAttribute('playsinline', ''); videoEl.autoplay = true; videoEl.srcObject = vout; } }
     } catch (e) {}
-    function clear() { clearTimeout(timer); clearTimeout(lostTimer); closePc(pc); pc = null; if (out) out.getTracks().forEach(function (t) { out.removeTrack(t); }); }
+    function clear() {
+      clearTimeout(timer); clearTimeout(lostTimer); closePc(pc); pc = null;
+      if (out) out.getTracks().forEach(function (t) { out.removeTrack(t); });
+      if (vout) vout.getTracks().forEach(function (t) { vout.removeTrack(t); });
+    }
     function end(s, info) {
       if (dead) return; dead = true;
       if (s === 'off') store.rtcSend(sessionId, { to: 'host', type: 'bye' }).then(noop, noop);
       clear(); if (audio) { try { audio.pause(); audio.srcObject = null; } catch (e) {} }
+      if (videoEl) { try { videoEl.pause(); videoEl.srcObject = null; } catch (e) {} }
       state(s, info);
     }
     function retry() {
@@ -147,13 +181,20 @@
       tag = Math.random().toString(36).slice(2, 10);
       var myTag = tag;
       try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+      if (opts.video) { try { pc.addTransceiver('video', { direction: 'recvonly' }); } catch (e) {} }
       // 알림 길: 방장이 멈추면 서버를 거치지 않고 여기로 바로 알려 온다
       try { var dc = pc.createDataChannel('ctl'); dc.onmessage = function (ev) { if (pc === mine && ev.data === 'bye') end('ended'); }; } catch (e) {}
-      pc.ontrack = function (ev) { if (pc !== mine || !out) return; out.addTrack(ev.track); var q = audio.play(); if (q && q.catch) q.catch(noop); };
+      pc.ontrack = function (ev) {
+        if (pc !== mine || !out) return;
+        if (ev.track.kind === 'video') { if (vout) { vout.addTrack(ev.track); if (videoEl) { var v = videoEl.play(); if (v && v.catch) v.catch(noop); } } return; }
+        out.addTrack(ev.track); var q = audio.play(); if (q && q.catch) q.catch(noop);
+      };
+      // 영상이 실제로 오고 있는가: 방장이 영상을 보내지 않으면 영상 자리가 닫힌 채로 맺어진다
+      function gotVideo() { try { return mine.getTransceivers().some(function (t) { return t.receiver && t.receiver.track && t.receiver.track.kind === 'video' && /recv/.test(t.currentDirection || ''); }); } catch (e) { return false; } }
       pc.onconnectionstatechange = function () {
         if (pc !== mine || dead) return;
         var cs = mine.connectionState;
-        if (cs === 'connected') { clearTimeout(lostTimer); tries = 0; state('live'); }
+        if (cs === 'connected') { clearTimeout(lostTimer); tries = 0; state('live', { video: !!opts.video && gotVideo() }); }
         else if (cs === 'failed') retry();
         else if (cs === 'disconnected') { clearTimeout(lostTimer); lostTimer = setTimeout(function () { if (pc === mine && mine.connectionState !== 'connected') retry(); }, 5000); }
       };

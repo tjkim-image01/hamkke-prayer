@@ -1,21 +1,22 @@
-/* 구글 시트 설치 안내 (#/setup): 교회 구글 스프레드시트에 연결하는 일을 처음부터 끝까지 걸음마다 보여 준다.
-   붙여 넣을 코드(backend/Code.gs)는 js/backend-code.js 에 그대로 들어 있어, 여기서 바로 복사하거나 파일로 받을 수 있다.
-   설정의 "구글 시트 연결" 창과 "구글 시트 설치 안내" 줄이 이 화면으로 보낸다. */
+/* 파이어베이스 설치 안내 (#/setup): 교회의 파이어베이스 프로젝트를 만들어 이 앱에 연결하는 일을 처음부터 끝까지 걸음마다 보여 준다.
+   붙여 넣을 규칙(backend-firebase/firestore.rules)은 js/firebase-rules.js 에 그대로 들어 있어, 여기서 바로 복사하거나 파일로 받을 수 있다.
+   설정의 "파이어베이스 연결" 창과 "파이어베이스 설치 안내" 줄이 이 화면으로 보낸다.
+   콘솔의 메뉴 이름은 2026년 11월의 공식 문서에 맞췄다. 한국어 화면의 이름은 문서와 다를 수 있어 영어 이름을 함께 적었다. */
 (function () {
   'use strict';
   var U = window.UI, h = U.h, A = window.App;
 
-  // 코드는 이 화면에 들어올 때에만 불러온다 (70KB 쯤)
-  var codeWait = null;
-  function loadCode() {
-    if (window.BACKEND_CODE) return Promise.resolve(window.BACKEND_CODE);
-    if (!codeWait) codeWait = new Promise(function (res, rej) {
-      var sc = document.createElement('script'); sc.src = 'js/backend-code.js';
-      sc.onload = function () { if (window.BACKEND_CODE) res(window.BACKEND_CODE); else { codeWait = null; rej(new Error('코드를 불러오지 못했습니다')); } };
-      sc.onerror = function () { codeWait = null; sc.remove(); rej(new Error('코드를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요')); };
+  // 규칙은 이 화면에 들어올 때에만 불러온다 (20KB 쯤)
+  var rulesWait = null;
+  function loadRules() {
+    if (window.FIREBASE_RULES) return Promise.resolve(window.FIREBASE_RULES);
+    if (!rulesWait) rulesWait = new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'js/firebase-rules.js';
+      sc.onload = function () { if (window.FIREBASE_RULES) res(window.FIREBASE_RULES); else { rulesWait = null; rej(new Error('규칙을 불러오지 못했습니다')); } };
+      sc.onerror = function () { rulesWait = null; sc.remove(); rej(new Error('규칙을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요')); };
       document.head.appendChild(sc);
     });
-    return codeWait;
+    return rulesWait;
   }
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { return oldCopy(text); });
@@ -41,110 +42,116 @@
   function b(t) { return h('b', null, t); }
 
   A.route(/^\/setup$/, function (ctx) {
-    var C = window.StoreConfig || { url: '' }, connected = !!C.url && window.STORE_KIND === 'remote';
-    var copyMsg = h('p', { class: 'note ok', role: 'status' }), codeBox = h('textarea', { class: 'inp code', readonly: true, rows: '6', 'aria-label': '붙여 넣을 코드', spellcheck: 'false' });
+    var connected = window.STORE_KIND === 'firebase';
+    var copyMsg = h('p', { class: 'note ok', role: 'status' }), codeBox = h('textarea', { class: 'inp code', readonly: true, rows: '6', 'aria-label': '붙여 넣을 규칙', spellcheck: 'false' });
     var copyBtn = h('button', { type: 'button', class: 'btn', onclick: function () {
       copyMsg.className = 'note ok'; copyMsg.textContent = '';
-      loadCode().then(function (code) { return copyText(code).then(function () { copyMsg.textContent = '코드를 복사했습니다 (' + code.split('\n').length + '줄). 편집기에 붙여 넣으세요.'; }); })
-        .catch(function (e) { copyMsg.className = 'note warn'; copyMsg.textContent = ((e && e.message) || '복사하지 못했습니다') + ' 아래 "코드 직접 보기"에서 전체를 골라 복사하거나, 파일로 받아 주세요.'; });
-    } }, '코드 복사하기');
+      loadRules().then(function (code) { return copyText(code).then(function () { copyMsg.textContent = '규칙을 복사했습니다 (' + code.split('\n').length + '줄). 콘솔의 규칙 편집기에 붙여 넣으세요.'; }); })
+        .catch(function (e) { copyMsg.className = 'note warn'; copyMsg.textContent = ((e && e.message) || '복사하지 못했습니다') + ' 아래 "규칙 직접 보기"에서 전체를 골라 복사하거나, 파일로 받아 주세요.'; });
+    } }, '규칙 복사하기');
     var saveBtn = h('button', { type: 'button', class: 'btn line', onclick: function () {
-      loadCode().then(function (code) {
-        var url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' })), a = h('a', { href: url, download: 'Code.gs' });
+      loadRules().then(function (code) {
+        var url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' })), a = h('a', { href: url, download: 'firestore.rules' });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       }, U.oops);
-    } }, '코드를 파일로 받기');
-    // 들어오자마자 코드를 불러 둔다. 그래야 단추를 누른 그 순간에 복사할 수 있다
-    loadCode().then(function (code) { if (ctx.alive()) codeBox.value = code; }, function () {});
+    } }, '규칙을 파일로 받기');
+    // 들어오자마자 규칙을 불러 둔다. 그래야 단추를 누른 그 순간에 복사할 수 있다
+    loadRules().then(function (code) { if (ctx.alive()) codeBox.value = code; }, function () {});
 
-    ctx.page({ back: { href: '#/settings', label: '설정으로' }, title: '구글 시트 설치 안내',
-      guide: '구글 시트 설치 안내 화면입니다. 교회에서 한 분만 하면 되는 일이고, 이십 분에서 삼십 분쯤 걸립니다. 아홉 걸음입니다. ' +
-        '하나, 교회 구글 계정으로 빈 스프레드시트를 만듭니다. 둘, 확장 프로그램 메뉴에서 앱스 스크립트를 엽니다. 셋, 이 화면의 코드 복사하기 단추로 코드를 복사해 붙여 넣고 저장합니다. ' +
-        '넷, 셋업을 한 번 실행하고 권한을 허용합니다. 다섯, 교회 코드를 넣습니다. 여섯, 셀프 체크로 잘 붙었는지 확인합니다. 일곱, 웹 앱으로 배포하고 주소를 복사합니다. ' +
-        '여덟, 이 앱의 구글 시트 연결에 주소를 붙여 넣습니다. 아홉, 이름을 넣어 보고 시트에 줄이 생기는지 확인합니다. 걸음마다 자세한 설명이 화면에 있습니다.',
+    ctx.page({ back: { href: '#/settings', label: '설정으로' }, title: '파이어베이스 설치 안내',
+      guide: '파이어베이스 설치 안내 화면입니다. 교회에서 한 분만 하면 되는 일이고, 이십 분쯤 걸립니다. 돈은 들지 않습니다. 여덟 걸음입니다. ' +
+        '하나, 교회 구글 계정으로 파이어베이스 콘솔에 들어가 프로젝트를 만듭니다. 둘, 웹 앱을 추가하고 설정값을 복사합니다. 셋, 인증 메뉴에서 익명 로그인을 켭니다. ' +
+        '넷, 파이어스토어 데이터베이스를 서울 위치, 프로덕션 모드로 만듭니다. 다섯, 이 화면의 규칙 복사하기 단추로 규칙을 복사해 규칙 탭에 붙여 넣고 게시합니다. ' +
+        '여섯, 교회 코드를 넣습니다. 일곱, 이 앱의 파이어베이스 연결에 설정값을 붙여 넣습니다. 여덟, 이름을 넣어 보고 콘솔에 자료가 생기는지 확인합니다. 걸음마다 자세한 설명이 화면에 있습니다.',
       body: [
-        h('p', { class: 'lead' }, '교회에서 한 분만 해 두면 됩니다.', h('small', null, '20~30분쯤 걸립니다. 휴대폰보다 컴퓨터에서 하는 것이 편합니다.')),
-        connected ? note('이 기기는 이미 교회 구글 시트에 연결되어 있습니다. 새로 설치할 때만 아래를 따라 하세요.', 'box') : null,
+        h('p', { class: 'lead' }, '교회에서 한 분만 해 두면 됩니다.', h('small', null, '20분쯤 걸립니다. 돈은 들지 않습니다. 휴대폰보다 컴퓨터에서 하는 것이 편합니다.')),
+        connected ? note('이 기기는 이미 파이어베이스에 연결되어 있습니다. 새로 설치할 때만 아래를 따라 하세요.', 'box') : null,
         h('div', { class: 'stack' },
           step(0, '시작하기 전에', [
-            ul(['어느 구글 계정으로 할지 먼저 정합니다. 이 계정의 드라이브에 모든 기도 내용과 음성이 쌓입니다. 개인 계정보다 ', b('교회에서 관리하는 계정'), '을 권합니다.'],
-               '구글 화면의 메뉴 이름은 조금씩 바뀌기도 합니다. 아래 이름과 똑같지 않으면 비슷한 것을 찾아 주세요.')], 'fin'),
+            ul(['어느 구글 계정으로 할지 먼저 정합니다. 이 계정이 모든 기도 내용을 맡습니다. 개인 계정보다 ', b('교회에서 관리하는 계정'), '을 권합니다.'],
+               ['무료 요금제(', b('Spark'), ')로 합니다. 카드나 결제 정보를 넣으라는 화면이 나오면 넣지 않고 지나갑니다.'],
+               '파이어베이스 화면의 메뉴 이름은 가끔 바뀌고, 한국어 화면과 영어 화면이 다르게 적혀 있기도 합니다. 아래 이름과 똑같지 않으면 비슷한 것을 찾아 주세요. 괄호 안은 영어 화면의 이름입니다.')], 'fin'),
 
-          step(1, '빈 스프레드시트 만들기', [
-            ol(['정한 계정으로 구글 스프레드시트에 들어가 ', b('빈 스프레드시트'), '를 만듭니다.'],
-               ['왼쪽 위 제목을 "함께 기도해요 자료"처럼 알아보기 쉽게 바꿉니다.'],
-               '시트 안에는 아무것도 적지 않습니다. 탭은 4번에서 저절로 만들어집니다.'),
-            h('a', { class: 'btn line', href: 'https://sheets.new', target: '_blank', rel: 'noopener' }, '새 스프레드시트 열기 (새 창)')]),
+          step(1, '프로젝트 만들기', [
+            ol(['정한 계정으로 파이어베이스 콘솔에 들어갑니다.'],
+               ['새 프로젝트를 만드는 단추를 누릅니다. ', b('프로젝트 만들기'), ' 또는 ', b('프로젝트 추가'), ' (Create a project, Add project) 같은 이름입니다.'],
+               ['프로젝트 이름에 "함께 기도해요"처럼 알아보기 쉬운 이름을 넣고 ', b('계속'), ' (Continue) 을 누릅니다.'],
+               'AI 지원(Gemini)과 Google 애널리틱스를 켤지 묻는 화면이 나옵니다. 둘 다 없어도 되니 끄고 넘어갑니다.',
+               [b('프로젝트 만들기'), ' (Create project) 를 누르고 잠시 기다립니다.']),
+            h('a', { class: 'btn line', href: 'https://console.firebase.google.com/', target: '_blank', rel: 'noopener' }, '파이어베이스 콘솔 열기 (새 창)')]),
 
-          step(2, 'Apps Script 열기', [
-            ol(['스프레드시트 위쪽 메뉴에서 ', b('확장 프로그램 > Apps Script'), ' 를 누릅니다. 새 창에 코드 편집기가 열립니다.'],
-               '꼭 이 메뉴로 엽니다. 그래야 코드가 이 스프레드시트에 붙습니다.')]),
+          step(2, '웹 앱 추가하고 설정값 복사하기', [
+            ol(['프로젝트 첫 화면 가운데의 ', b('웹'), ' 그림(', b('</>'), ' 모양)을 누릅니다. 그림이 안 보이면 ', b('앱 추가'), ' (Add app) 를 누른 뒤 웹을 고릅니다.'],
+               ['앱 닉네임에 "함께 기도해요"를 넣고 ', b('앱 등록'), ' (Register app) 을 누릅니다. 호스팅을 함께 설정하겠느냐는 칸이 보이면 체크하지 않습니다.'],
+               ['화면에 ', b('const firebaseConfig = { … };'), ' 로 시작하는 글이 나옵니다. ', b('{ 부터 } 까지'), ' 복사해 메모장에 붙여 둡니다. 7번에서 씁니다.']),
+            note('이 설정값은 비밀번호가 아닙니다. 앱 주소를 아는 사람은 누구나 볼 수 있는 값이고, 누가 무엇을 읽고 쓸 수 있는지는 5번의 규칙이 정합니다.'),
+            note('나중에 다시 보려면: 왼쪽 위 톱니바퀴 > 프로젝트 설정(Project settings) > 내 앱(Your apps) 에서 앱을 고르고 "구성"(Config) 을 고릅니다.')]),
 
-          step(3, '코드 붙여 넣기', [
-            ol('아래 "코드 복사하기"를 누릅니다.',
-               ['편집기에 처음부터 들어 있는 글(function myFunction …)을 ', b('모두 지웁니다.')],
-               '복사한 코드를 붙여 넣습니다.',
-               '저장합니다. 디스크 모양 단추, 또는 Ctrl+S (맥은 ⌘+S).',
-               '왼쪽 위 "제목 없는 프로젝트"를 "함께 기도해요"로 바꿔 두면 나중에 찾기 쉽습니다.'),
+          step(3, '익명 로그인 켜기', [
+            note('이 앱에는 가입이나 비밀번호가 없습니다. 대신 기기마다 이름 없는 표식을 하나씩 받는데, 그것이 "익명 로그인"입니다.'),
+            ol(['왼쪽 메뉴에서 ', b('Authentication'), ' (인증) 을 찾아 누릅니다. 영어 화면에서는 ', b('Security'), ' 묶음 안에, 한국어 화면에서는 "빌드" 또는 "보안" 묶음 안에 있습니다.'],
+               ['처음이면 ', b('시작하기'), ' (Get started) 를 누릅니다.'],
+               [b('로그인 방법'), ' (Sign-in method) 탭에서 ', b('익명'), ' (Anonymous) 을 누릅니다.'],
+               [b('사용 설정'), ' (Enable) 을 켜고 ', b('저장'), ' (Save) 을 누릅니다.'])]),
+
+          step(4, 'Firestore 데이터베이스 만들기', [
+            ol(['왼쪽 메뉴에서 ', b('Firestore'), ' (Firestore 데이터베이스) 를 찾아 누릅니다. 영어 화면에서는 ', b('Databases & Storage'), ' 묶음 안에, 한국어 화면에서는 "빌드" 또는 "데이터베이스" 묶음 안에 있습니다.'],
+               [b('데이터베이스 만들기'), ' (Create database) 를 누릅니다.'],
+               ['버전을 묻는 화면이 나오면 ', b('Standard'), ' 를 고릅니다. 데이터베이스 ID 는 고치지 않고 ', b('(default)'), ' 그대로 둡니다.'],
+               ['위치는 ', b('asia-northeast3 (서울)'), ' 을 고릅니다. 한 번 정하면 바꿀 수 없습니다.'],
+               [b('프로덕션 모드'), ' (Production mode) 를 고르고 ', b('만들기'), ' (Create) 를 누릅니다.']),
+            note('"테스트 모드"를 고르면 한동안 누구나 모든 자료를 읽고 고칠 수 있게 됩니다. 꼭 프로덕션 모드로 만듭니다. 이름이 비슷한 "Realtime Database"는 다른 것이니 누르지 않습니다.', 'box')]),
+
+          step(5, '규칙 붙여 넣고 게시하기', [
+            note('규칙은 누가 무엇을 읽고 쓸 수 있는지 정하는 글입니다. 이 앱에는 서버가 따로 없어서, 이 규칙이 자료를 지키는 전부입니다.'),
+            ol('아래 "규칙 복사하기"를 누릅니다.',
+               ['Firestore 화면 위쪽의 ', b('규칙'), ' (Rules) 탭을 누릅니다.'],
+               ['편집기에 들어 있는 글을 ', b('모두 지우고'), ', 복사한 규칙을 붙여 넣습니다.'],
+               [b('게시'), ' (Publish) 를 누릅니다. 1분쯤 지나면 적용됩니다. 길면 10분까지 걸립니다.']),
             copyBtn, copyMsg, saveBtn,
-            h('details', { class: 'more' }, h('summary', null, '코드 직접 보기'), codeBox)]),
+            h('details', { class: 'more' }, h('summary', null, '규칙 직접 보기'), codeBox)]),
 
-          step(4, 'setup 실행하기 (처음 한 번)', [
-            ol(['편집기 위쪽 ', b('실행'), ' 단추 옆의 함수 고르는 칸에서 ', b('setup'), ' 을 고르고 ', b('실행'), '을 누릅니다.'],
-               ['처음에는 권한을 묻습니다. ', b('권한 검토'), '를 누르고 정한 계정을 고릅니다.'],
-               ['"Google에서 확인하지 않은 앱"이라는 경고가 나올 수 있습니다. 내가 방금 붙여 넣은 코드라서 나오는 것입니다. ', b('고급 > \'함께 기도해요\'(으)로 이동'), '을 누른 뒤 ', b('허용'), '합니다.'],
-               ['아래쪽 실행 로그에 ', b('함께 기도해요 준비 끝'), '이 나오면 된 것입니다.']),
-            note('허용하는 것은 스프레드시트 읽고 쓰기, 드라이브에 파일 만들고 읽기입니다. 스프레드시트에 탭 14개가 생기고, 드라이브에 "함께 기도해요 음성" 폴더가 생깁니다. setup 은 다시 실행해도 자료를 지우지 않습니다.')]),
+          step(6, '교회 코드 넣기', [
+            note('교회 코드는 목사님 기능(교회 모임, 짧은 설교, 교회 기도 주제)을 켤 때 넣는 비밀 글입니다. 콘솔에서 손으로 한 번 적어 둡니다.'),
+            ol(['Firestore 화면의 ', b('데이터'), ' (Data) 탭에서 ', b('컬렉션 추가'), ' 또는 ', b('컬렉션 시작'), ' (Add collection, Start collection) 을 누릅니다.'],
+               ['컬렉션 이름(ID)에 ', b('secret'), ' 을 넣고 ', b('다음'), ' (Next) 을 누릅니다.'],
+               ['문서 ID 에 ', b('church'), ' 를 넣습니다. "자동 ID"는 누르지 않습니다.'],
+               ['필드 이름에 ', b('code'), ', 유형은 ', b('string'), ' (문자열), 값에 정한 코드를 넣고 ', b('저장'), ' (Save) 을 누릅니다.']),
+            ul('이름은 소문자로 정확히 secret, church, code 입니다. 한 글자라도 다르면 목사님 기능이 켜지지 않습니다.',
+               '코드는 길고 짐작하기 어렵게 정합니다. 0000 이나 교회 이름처럼 쉬운 것은 피합니다. 여러 번 틀려도 막아 주는 장치가 없습니다.',
+               '이 문서는 규칙 때문에 앱에서는 아무도 읽지 못합니다. 콘솔에 들어올 수 있는 사람만 봅니다.',
+               '코드를 바꾸려면 같은 자리에서 값만 고칩니다. 이미 목사님이 된 사람은 그대로입니다.')]),
 
-          step(5, '교회 코드 넣기', [
-            note('교회 코드는 목사님 기능(교회 모임, 짧은 설교, 교회 기도 주제)을 켤 때 넣는 비밀 글입니다.'),
-            ol(['편집기 왼쪽의 톱니바퀴(', b('프로젝트 설정'), ')를 누릅니다.'],
-               ['맨 아래 ', b('스크립트 속성'), '에서 ', b('스크립트 속성 추가'), '를 누릅니다.'],
-               ['속성에 ', b('CHURCH_CODE'), ', 값에 정한 코드를 넣고 ', b('스크립트 속성 저장'), '을 누릅니다.']),
-            ul('코드는 길고 짐작하기 어렵게 정합니다. 0000 이나 교회 이름처럼 쉬운 것은 피합니다.',
-               '이 코드를 스프레드시트나 앱 파일에 적지 않습니다.',
-               '같은 자리에 보이는 AUDIO_FOLDER_ID, SHEET_ID 는 건드리지 않습니다.')]),
+          step(7, '앱에 설정값 넣기', [
+            ol('아래 "설정값 넣으러 가기"를 누릅니다.',
+               ['2번에서 복사해 둔 글을 붙여 넣고 ', b('연결 확인하기'), '를 누릅니다.'],
+               ['"연결됐습니다"가 나오면 ', b('이 설정으로 저장하기'), '를 누릅니다. 화면이 새로 열립니다.']),
+            h('button', { type: 'button', class: 'btn', onclick: function () { if (window.Views && Views.openFirebaseSetup) Views.openFirebaseSetup(); } }, '설정값 넣으러 가기'),
+            note('여기서 넣은 설정은 이 기기 하나에만 적용됩니다. 모든 교인에게 한꺼번에 적용하려면, 앱을 올리는 분이 앱 파일 js/config.js 의 firebase 에 이 설정값을 넣어 다시 올려야 합니다.')]),
 
-          step(6, '잘 붙었는지 확인하기', [
-            ol(['4번과 같은 방법으로 이번에는 ', b('selfCheck'), ' 를 골라 ', b('실행'), '합니다.'],
-               ['실행 로그의 여섯 줄이 모두 ', b('통과'), '로 시작하면 됩니다.']),
-            note('"실패"가 한 줄이라도 있으면 그 줄을 그대로 복사해 앱을 만든 쪽에 알려 주세요.')]),
+          step(8, '되는지 확인하기', [
+            ol(['앱에서 이름을 넣습니다. 콘솔의 Authentication > ', b('사용자'), ' (Users) 탭에 "익명" 한 줄이, Firestore 데이터 탭에 ', b('users'), ' 가 생기면 이어진 것입니다.'],
+               ['기도방을 하나 만듭니다. ', b('rooms'), ' 가 생깁니다.'],
+               '설정의 "교회 코드로 켜기"에 6번의 코드를 넣어 목사님 기능이 켜지는지 봅니다.',
+               '기기 두 대로 열어 같은 방에 등록하고 기도 시간을 엽니다. 방장이 "다음"을 누르면 다른 기기의 화면이 바로 넘어가는지 봅니다.'),
+            note('"익명 로그인이 꺼져 있습니다"가 나오면 3번을, "규칙이 아직 게시되지 않았습니다"가 나오면 5번을, "교회 코드가 맞지 않습니다"가 나오면 6번의 이름 세 가지(secret, church, code)를 다시 확인합니다.')])),
 
-          step(7, '웹 앱으로 배포하기', [
-            ol(['편집기 오른쪽 위 ', b('배포 > 새 배포'), '를 누릅니다.'],
-               ['"유형 선택" 옆 톱니바퀴를 눌러 ', b('웹 앱'), '을 고릅니다.'],
-               ['"다음 사용자 인증 정보로 실행"은 ', b('나'), ', "액세스 권한이 있는 사용자"는 ', b('모든 사용자'), '로 정합니다.'],
-               [b('배포'), '를 누르면 ', b('웹 앱 URL'), '이 나옵니다. /exec 로 끝나는 주소입니다. ', b('복사'), '해 둡니다.']),
-            note('"Google 계정이 있는 모든 사용자"가 아니라 "모든 사용자"입니다. 다른 것을 고르면 앱이 자료를 받지 못합니다. 교회나 학교에서 받은 계정은 관리자가 "모든 사용자"를 막아 두었을 수 있습니다.', 'box')]),
+        U.sec('무료로 쓸 수 있는 양'),
+        h('section', { class: 'card' }, ul(
+          '하루에 읽기 5만 번, 쓰기 2만 번, 지우기 2만 번, 저장은 모두 합쳐 1GiB 까지 무료입니다.',
+          '하루치를 다 쓰면 그날은 앱이 자료를 받지 못하고, 다음 날(한국 시간으로 오후 네다섯 시쯤) 다시 됩니다. 돈이 나가지는 않습니다.',
+          '낭독과 설교 음성도 같은 곳에 담습니다. 음성 하나는 5MB 까지입니다. 긴 설교는 유튜브 주소로 올리는 편이 좋습니다.')),
 
-          step(8, '앱에 주소 넣기', [
-            ol('아래 "주소 넣으러 가기"를 누릅니다.',
-               ['복사한 주소를 붙여 넣고 ', b('연결 확인하기'), '를 누릅니다.'],
-               ['"연결됐습니다"가 나오면 ', b('이 주소로 저장하기'), '를 누릅니다. 화면이 새로 열립니다.']),
-            h('button', { type: 'button', class: 'btn', onclick: function () { if (window.Views && Views.openSheetSetup) Views.openSheetSetup(); } }, '주소 넣으러 가기'),
-            note('여기서 넣은 주소는 이 기기 하나에만 적용됩니다. 모든 교인에게 한꺼번에 적용하려면, 앱을 올리는 분이 앱 파일 js/config.js 의 apiUrl 에 이 주소를 넣어 다시 올려야 합니다.')]),
-
-          step(9, '되는지 확인하기', [
-            ol(['복사한 주소를 브라우저 주소창에 붙여 넣어 봅니다. ', b('함께 기도해요 창구가 켜져 있습니다'), ' 한 줄이 나오면 켜진 것입니다.'],
-               ['앱에서 이름을 넣습니다. 스프레드시트의 ', b('Users'), ' 탭에 줄이 하나 생기면 화면과 시트가 이어진 것입니다.'],
-               ['기도방을 하나 만듭니다. ', b('Rooms'), ' 탭에 줄이 생깁니다.'],
-               '기기 두 대로 열어, 한 대로 만든 기도 시간이 다른 한 대에 보이는지 봅니다.'),
-            note('앱에서 "서버의 답을 읽지 못했습니다"가 나오면 7번의 "모든 사용자"와 주소가 /exec 로 끝나는지를 다시 확인합니다. "스프레드시트 준비가 끝나지 않았습니다"가 나오면 4번 setup 을 실행합니다.')])),
-
-        U.sec('코드를 고친 뒤에는'),
+        U.sec('규칙을 고친 뒤에는'),
         h('section', { class: 'card stack' },
-          note('편집기에서 코드를 고치고 저장만 해서는 앱에 적용되지 않습니다.'),
-          ol([b('배포 > 배포 관리'), '를 누릅니다.'],
-             '지금 쓰는 배포 옆의 연필(수정)을 누릅니다.',
-             ['버전을 ', b('새 버전'), '으로 바꾸고 ', b('배포'), '를 누릅니다. 주소는 그대로입니다.']),
-          note('"새 배포"를 누르면 주소가 새로 생겨 8번을 다시 해야 합니다. 새 코드에 탭이 늘었으면 setup 도 한 번 더 실행합니다.')),
+          note('앱이 새 판으로 바뀌면서 규칙도 바뀌었다면, 5번을 한 번 더 합니다. 새 규칙을 복사해 규칙 탭에 붙여 넣고 게시합니다. 자료는 그대로 남습니다.')),
 
         U.sec('꼭 지킬 것'),
         h('section', { class: 'card' }, ul(
-          ['스프레드시트와 "함께 기도해요 음성" 폴더를 ', b('다른 사람과 공유하지 않습니다.'), ' 건강, 가정 같은 민감한 기도 내용과, 이름을 가리고 올린 사람이 누구인지까지 들어 있습니다.'],
-          'Users 탭의 token 열은 비밀번호와 같습니다. 화면을 찍어 올릴 때 조심합니다.',
+          ['파이어베이스 콘솔에 들어올 수 있는 사람을 ', b('함부로 늘리지 않습니다.'), ' 콘솔에서는 건강, 가정 같은 민감한 기도 내용이 모두 보이고, 이름을 가리고 올린 사람이 누구인지도 찾아볼 수 있습니다.'],
+          '규칙을 "테스트 모드"나 "모두 허용"으로 바꾸지 않습니다. 잠깐이라도 바꾸면 그동안 누구나 모든 자료를 읽을 수 있습니다.',
           '들어오는 방법을 "누구나"로 만든 방은 앱 주소를 아는 누구나 등록해서 볼 수 있습니다. 교인만 보게 하려면 "초대 코드"로 만듭니다.',
-          '탭 이름과 맨 윗줄의 이름은 바꾸지 않습니다. 줄을 지우거나 정렬하는 일은 아무도 앱을 쓰지 않는 시간에 합니다.'))
+          'Firestore 데이터 탭에서 문서를 손으로 고치거나 지우는 일은 아무도 앱을 쓰지 않는 시간에 합니다. secret 말고는 손댈 일이 거의 없습니다.'))
       ] });
   });
 })();
