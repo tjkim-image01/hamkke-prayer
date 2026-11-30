@@ -58,9 +58,35 @@
   }
   window.Alarms = { check: check };
 
+  // 뒤에서 새로 받은 자료가 지금 보이는 것과 다르면, 읽기만 하는 화면에 한해 조용히 고쳐 그린다.
+  // 글을 쓰는 중이거나 창이 떠 있거나 소리가 나는 중이면 건드리지 않는다 (다음에 화면을 옮길 때 새 자료가 보인다)
+  var freshT = 0;
+  window.addEventListener('store:fresh', function () {
+    clearTimeout(freshT);
+    freshT = setTimeout(function () {
+      if (document.hidden) return;
+      var p = (location.hash.replace(/^#/, '') || '/today').split('?')[0];
+      if (!/^\/(today|mine|alerts|rooms|alarm|room\/[^/]+)$/.test(p)) return;
+      var el = document.activeElement;
+      if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if (document.querySelector('.chat, .sheet')) return;
+      if ((window.Voice && Voice.st && Voice.st.speaking) || (U.soundBusy && U.soundBusy())) return;
+      A.render();
+    }, 300);
+  });
+  // 다른 기기에서 이름이나 목사님 권한이 바뀌었으면 받아들인다
+  window.addEventListener('store:user', function (ev) { if (ev.detail && ev.detail.id) { A.setMe(ev.detail); A.render(); } });
+
+  // 구글에 연결했을 때: 자주 여는 화면의 자료를 미리 받아 둔다. 그 화면을 처음 열 때 기다리지 않게
+  function warm() {
+    if (window.STORE_KIND !== 'remote' || !A.me() || !A.me().name) return;
+    ['listMyRequests', 'listAlerts', 'getChurch', 'listRooms'].forEach(function (n) { try { Store[n]().then(null, function () {}); } catch (e) {} });
+  }
+
   A.boot().then(function () {
+    setTimeout(warm, 1500);
     setTimeout(check, 4000);
-    setInterval(check, 20000);
+    setInterval(check, 60000);   // 알람은 분 단위라 1분에 한 번이면 된다 (구글 쪽을 덜 부른다)
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   });
 })();

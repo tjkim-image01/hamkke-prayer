@@ -53,7 +53,7 @@ function msg(p) { return p.then(function () { return null; }, function (e) { ret
   console.log('\n[init, 토큰]');
   const me = await S.init();
   ok('init 이 이름 없는 User 를 돌려준다', me && me.id && me.name === '' && me.isPastor === false, me);
-  ok('토큰을 localStorage 의 hamkke.c004.token 에 둔다', Object.keys(phone.data).join() === 'hamkke.c004.token' && phone.data['hamkke.c004.token'].length === 64);
+  ok('토큰과 내 정보를 localStorage 의 hamkke.c004.token, hamkke.c004.user 에 둔다', Object.keys(phone.data).sort().join() === 'hamkke.c004.token,hamkke.c004.user' && phone.data['hamkke.c004.token'].length === 64 && JSON.parse(phone.data['hamkke.c004.user']).id === me.id);
   const first = net.calls[0];
   ok('요청 모양: POST, text/plain, { action, token, args }', first.url === 'https://script.example/exec' && first.opt.method === 'POST' && first.opt.headers['Content-Type'] === 'text/plain;charset=utf-8' && Object.keys(first.opt.headers).length === 1 && Object.keys(JSON.parse(first.opt.body)).sort().join() === 'action,args,token');
   const named = await S.setName('박 권사');
@@ -73,7 +73,7 @@ function msg(p) { return p.then(function () { return null; }, function (e) { ret
   const q = await S2.createRequest({ kind: 'text', text: '기도 부탁드립니다', youtubeUrl: '', anonymous: true, roomIds: [room.id] });
   await S2.createRequest({ kind: 'youtube', text: '영상', youtubeUrl: 'https://youtu.be/x', anonymous: false, roomIds: [room.id] });
   ok('가린 이름은 방장에게 null', (await S.listInbox(room.id)).filter(x => x.id === q.id)[0].authorName === null);
-  ok('_listRoomPosts, _removePost', (await S2._listRoomPosts(room.id)).length === 1 && (await S._removePost(room.id, (await S2._listRoomPosts(room.id))[0].id)) === true && (await S2._listRoomPosts(room.id)).length === 0);
+  ok('_listRoomPosts, _removePost', (await S2._listRoomPosts(room.id)).length === 1 && (await S._removePost(room.id, (await S2._listRoomPosts(room.id))[0].id)) === true && (S2._forget(), (await S2._listRoomPosts(room.id)).length === 0));   // 다른 기기가 바꾼 것은 기억이 낡을 때까지(15초) 안 보이므로, 여기서는 기억을 버리고 읽는다
   const bytes = new Uint8Array(70000); for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31 + 7) % 256;
   const saved = await S.saveAudio(new Blob([bytes], { type: 'audio/webm;codecs=opus' }), { durationSec: 12 });
   ok('saveAudio 가 { audioId } 를 돌려준다', saved && typeof saved.audioId === 'string' && Object.keys(saved).join() === 'audioId');
@@ -95,8 +95,34 @@ function msg(p) { return p.then(function () { return null; }, function (e) { ret
   ok("마치면 내 신청이 prayed", t.status === 'prayed' && t.people === 1);
   ok('setPastor: 틀리면 reject, 맞으면 User', (await msg(S2.setPastor('nope'))) === '교회 코드가 맞지 않습니다' && (await S.setPastor('code-1234')).isPastor === true);
 
+  console.log('\n[읽은 것 기억해 두기]');
+  S._forget();
+  let n0 = net.calls.length;
+  const r1 = await S.listRooms(), r2 = await S.listRooms();
+  ok('같은 것을 다시 읽으면 서버에 묻지 않는다', net.calls.length === n0 + 1 && r1.length === r2.length);
+  r1[0].name = '고친 이름';
+  ok('돌려받은 것을 고쳐도 기억은 바뀌지 않는다', (await S.listRooms())[0].name !== '고친 이름');
+  ok('인자가 다르면 따로 기억한다', (await S.listSessions({ roomId: room.id })) && (await S.listSessions({})) && net.calls.length === n0 + 3);
+  n0 = net.calls.length;
+  const up = await S.updateRoom(room.id, { intro: '새 소개' });
+  const afterGet = await S.getRoom(room.id), sent1 = net.calls.length - n0;
+  ok('방을 고친 답으로 그 방의 기억을 바로 채운다 (다시 묻지 않음)', up.intro === '새 소개' && afterGet.intro === '새 소개' && sent1 === 1, sent1);
+  ok('쓰고 나면 얽힌 목록은 새로 받는다', (await S.listRooms()).filter(x => x.id === room.id)[0].intro === '새 소개' && net.calls.length === n0 + 2);
+  n0 = net.calls.length; await S.listSessions({});
+  ok('얽히지 않은 것은 그대로 기억한다', net.calls.length === n0);
+  n0 = net.calls.length; await S.getLive(sess.id); await S.getLive(sess.id);
+  ok('기도 시간 진행은 기억하지 않고 매번 묻는다', net.calls.length === n0 + 2);
+  const S4 = open(phone); n0 = net.calls.length;
+  const me4 = await S4.init();
+  ok('앱을 다시 열면 지난번 내 정보로 바로 시작한다', me4.id === me.id && me4.name === JSON.parse(phone.data['hamkke.c004.user']).name);
+  await S4.listRooms();
+  ok('다시 연 뒤에도 서버가 같은 사람으로 본다', env.rows('Users').filter(u => u.id === me.id).length === 1 && (await S4.getRoom(room.id)).isOwner === true);
+
   console.log('\n[잘못되는 경우]');
   net.mode = 'down';
+  await S.listRooms();
+  ok('인터넷이 끊겨도 방금 읽은 것은 그대로 보여 준다', (await S.listRooms()).length === 1);
+  S._forget();
   ok('인터넷이 끊기면 쉬운 말로 reject', (await msg(S.listRooms())) === '서버에 닿지 못했습니다. 인터넷 연결을 확인해 주세요');
   net.mode = 'html';
   ok('JSON 이 아닌 답(구글 오류 화면 등)도 쉬운 말로 reject', (await msg(S.listRooms())) === '서버의 답을 읽지 못했습니다. 잠시 뒤 다시 해 주세요');
