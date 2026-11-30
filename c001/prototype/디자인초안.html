@@ -1,0 +1,917 @@
+<title>함께 기도해요 디자인 초안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+/* layout: one phone-width app column (max 430px), centred on wide screens. A slim draft bar on top switches the role;
+   screens swap inside; the user role has a 4-tab bar. Two committed looks from the Stitch design system "새벽":
+   day screens (pale blue-white, white cards) and the prayer-time screen (pre-dawn sky drawn with three.js). */
+:root{
+  --bg:#F2F4FA; --card:#FFFFFF; --ink:#181C2E; --ink-2:#454A66; --mute:#6B7190; --line:#DDE1EE; --sunk:#E9ECF5;
+  --indigo:#1C2CA0; --indigo-2:#3847B8; --indigo-soft:#E3E7FB;
+  --amber:#F0A04B; --amber-deep:#8B5000; --amber-soft:#FFE7CC;
+  --plum:#8A3466; --plum-soft:#FBDDEA;
+  --night-0:#0E1230; --night-1:#252C63; --night-2:#6B4E7C; --n-ink:#EEF0FB; --n-mute:#B4BBDD; --glass:rgba(255,255,255,.10); --hair:rgba(255,255,255,.2);
+  --shadow:0 1px 2px rgba(24,28,46,.05),0 10px 24px -14px rgba(24,28,46,.22);
+  --font-display:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo",serif;
+  --font-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--night-0);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;display:flex;justify-content:center;align-items:center}
+p,h1,h2,h3,ul,ol{margin:0} ul,ol{padding:0;list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+svg{display:block}
+
+.app{position:relative;width:100%;max-width:430px;height:100%;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:700px) and (min-height:720px){ .app{height:min(100% - 32px, 900px);border-radius:28px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)} }
+
+/* draft bar */
+.rolebar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--night-0);color:var(--n-ink);padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.rb-label{font-size:12px;color:var(--n-mute);letter-spacing:.04em}
+.rb-seg{display:flex;gap:2px;background:var(--glass);border-radius:10px;padding:3px}
+.rb-seg button{font-size:13px;padding:6px 12px;border-radius:8px;color:var(--n-mute);min-height:32px}
+.rb-seg button[aria-pressed="true"]{background:var(--n-ink);color:var(--night-0);font-weight:600}
+
+.views{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.view.in{animation:viewIn .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes viewIn{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}
+.scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-block:22px 24px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.scroll > *{flex:none}
+.foot{flex:none;display:flex;flex-direction:column;gap:10px;padding-block:10px 14px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));background:var(--bg);border-top:1px solid var(--line)}
+
+/* type */
+.serif{font-family:var(--font-display);font-weight:700}
+.hd{display:flex;flex-direction:column;gap:2px}
+.hd-sub{font-size:14px;color:var(--mute)}
+.hd-title{font-family:var(--font-display);font-weight:700;font-size:27px;line-height:1.3;color:var(--indigo);text-wrap:balance}
+.hd-title em{font-style:normal;color:var(--amber-deep)}
+.sec-t{font-size:15px;font-weight:600;color:var(--ink-2)}
+.t18{font-size:18px;line-height:1.4}
+.meta{font-size:14px;color:var(--mute)}
+.time{font-variant-numeric:tabular-nums;font-weight:600}
+.indigo-t{color:var(--indigo)} .amber-t{color:var(--amber-deep)} .plum-t{color:var(--plum)}
+.tiny{font-size:13px}
+
+/* pieces */
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.row.top{align-items:flex-start}
+.grow{flex:1;min-width:0}
+.push{margin-left:auto}
+.stack{display:flex;flex-direction:column;gap:6px;min-width:0}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);overflow:hidden}
+button.card{transition:transform .15s ease}
+button.card:active{transform:scale(.985)}
+.card.next{border:2px solid var(--amber);background:linear-gradient(135deg,#FFFFFF 55%,#FFF4E6)}
+.card.sermon::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--plum),var(--amber),var(--plum))}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;line-height:1;padding:6px 10px;border-radius:999px;white-space:nowrap;background:var(--sunk);color:var(--ink-2)}
+.pill.amber{background:var(--amber);color:var(--night-0)}
+.pill.amber-soft{background:var(--amber-soft);color:var(--amber-deep)}
+.pill.indigo{background:var(--indigo-soft);color:var(--indigo)}
+.pill.plum{background:var(--plum-soft);color:var(--plum)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:12px 16px;border-radius:14px;font-weight:600;text-align:center;background:var(--indigo-2);color:#FFFFFF;transition:transform .15s ease,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.outline{background:transparent;color:var(--indigo);border:1.5px solid var(--indigo-2)}
+.btn.plum{background:var(--plum)}
+.btn.amber{background:var(--amber);color:var(--night-0)}
+.btn.sm{width:auto;min-height:40px;padding:8px 14px;border-radius:11px;font-size:14px}
+.btn.quiet{background:var(--sunk);color:var(--ink-2)}
+.round{flex:none;width:52px;height:52px;border-radius:50%;background:var(--indigo);display:grid;place-items:center;transition:transform .15s ease}
+.round:active{transform:scale(.94)}
+.ic-play{width:0;height:0;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent #FFFFFF;margin-left:4px}
+.ic-pause{width:16px;height:20px;border-style:solid;border-color:currentColor;border-width:0 5px;border-top:0;border-bottom:0}
+.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--amber)}
+.field{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-height:50px}
+textarea.field{min-height:120px;resize:none;line-height:1.6}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--sunk);border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;text-align:center;color:var(--mute);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--indigo);box-shadow:0 1px 3px rgba(24,28,46,.14)}
+.switch{flex:none;width:52px;height:32px;border-radius:16px;background:#C4C9DC;position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#FFFFFF;transition:transform .2s cubic-bezier(.3,.8,.3,1)}
+.switch[aria-checked="true"]{background:var(--indigo-2)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink-2);font-weight:500}
+.chip[aria-pressed="true"]{border-color:var(--indigo-2);background:var(--indigo-soft);color:var(--indigo);font-weight:600}
+.hint{font-size:14px;border-radius:14px;padding:12px 14px;background:var(--amber-soft);color:var(--amber-deep)}
+.hint.plum{background:var(--plum-soft);color:var(--plum)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:var(--indigo-soft);color:var(--indigo)}
+.check{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid #A9AFC8;position:relative;background:var(--card)}
+[aria-checked="true"] > .check{background:var(--indigo-2);border-color:var(--indigo-2)}
+[aria-checked="true"] > .check::after{content:"";position:absolute;left:7px;top:2px;width:7px;height:13px;border:solid #FFFFFF;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.list-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0;border-top:1px solid var(--line)}
+.list-row:first-of-type{border-top:0}
+.steps li{position:relative;padding:0 0 10px 22px;font-size:14px;color:var(--mute)}
+.steps li::before{content:"";position:absolute;left:3px;top:7px;width:10px;height:10px;border-radius:50%;background:#C4C9DC}
+.steps li::after{content:"";position:absolute;left:7.5px;top:19px;bottom:-5px;width:1px;background:var(--line)}
+.steps li:last-child{padding-bottom:0} .steps li:last-child::after{content:none}
+.steps li.ok{color:var(--ink)} .steps li.ok::before{background:var(--amber)}
+.backbar{display:flex;align-items:center;gap:6px;color:var(--indigo);font-weight:600;min-height:44px;align-self:flex-start}
+.backbar svg{width:22px;height:22px}
+
+/* tab bar */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;font-size:13px;color:var(--mute)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current="page"]{color:var(--indigo);font-weight:600}
+
+/* recorder */
+.wavebars{display:flex;align-items:center;gap:3px;height:56px}
+.wavebars i{flex:1;border-radius:2px;background:var(--indigo-2);height:30%;opacity:.5}
+.wavebars.on i{opacity:1;animation:bar 1s ease-in-out infinite alternate}
+.wavebars.on i:nth-child(3n){animation-delay:-.35s}.wavebars.on i:nth-child(3n+1){animation-delay:-.7s}.wavebars.on i:nth-child(4n){animation-duration:.7s}
+@keyframes bar{from{height:18%}to{height:100%}}
+.rec{width:84px;height:84px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;align-self:center;background:var(--card)}
+.rec i{width:30px;height:30px;border-radius:50%;background:#D8483A;transition:border-radius .2s,transform .2s}
+.rec[aria-pressed="true"]{border-color:#D8483A;animation:pulse 1.4s ease-in-out infinite}
+.rec[aria-pressed="true"] i{border-radius:8px;transform:scale(.9)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(216,72,58,.35)}100%{box-shadow:0 0 0 18px rgba(216,72,58,0)}}
+.big-time{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;line-height:1.1}
+
+/* prayer-time screen */
+.view.night{background:linear-gradient(180deg,var(--night-0),var(--night-1) 62%,var(--night-2));color:var(--n-ink)}
+#sky{position:absolute;inset:0}
+#sky canvas{display:block;width:100%;height:100%}
+.room-ui{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding-block:10px calc(14px + env(safe-area-inset-bottom,0px));padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.room-top{display:flex;align-items:center;gap:8px;min-height:44px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;margin-left:-10px}
+.icon-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.room-name{font-family:var(--font-display);font-size:19px}
+.scenes{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;color:var(--n-mute)}
+.scenes button{font-size:13px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid var(--hair);color:var(--n-ink)}
+.scenes button[aria-pressed="true"]{background:var(--n-ink);color:var(--night-0);font-weight:600;border-color:var(--n-ink)}
+.now{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding-top:4px}
+.now.swap{animation:nowIn .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes nowIn{from{opacity:.2;transform:translateY(14px)}to{opacity:1;transform:none}}
+.now-label{font-size:13px;padding:5px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--hair)}
+.now-title{font-size:clamp(21px,6vw,25px);line-height:1.35;text-wrap:balance;text-shadow:0 1px 14px rgba(14,18,48,.75)}
+.now-sub{font-size:14px;color:var(--n-mute);text-shadow:0 1px 10px rgba(14,18,48,.8)}
+.spacer{flex:1;min-height:0}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel .bar{background:rgba(255,255,255,.16)}
+.panel .time{font-size:13px;color:var(--n-mute);font-weight:500}
+.people{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px 2px rgba(240,160,75,.7)}
+.avs{display:flex;gap:6px;margin-left:auto}
+.avs span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--glass);border:1px solid var(--hair)}
+.btn.glass{background:var(--glass);border:1px solid var(--hair);color:var(--n-ink)}
+.count{font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(14,18,48,.18);font-variant-numeric:tabular-nums}
+.player{position:absolute;left:50%;top:46%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:var(--amber);color:var(--night-0);display:grid;place-items:center;box-shadow:0 0 34px 6px rgba(240,160,75,.45);transition:transform .15s ease}
+.player:active{transform:scale(.94)}
+.player .ic-play{border-left-color:var(--night-0)}
+
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);max-width:calc(100% - 40px);background:var(--night-0);color:var(--n-ink);font-size:14px;padding:10px 16px;border-radius:12px;text-align:center;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);z-index:5;animation:toastIn .25s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+@media (prefers-reduced-motion: reduce){ .view.in,.now.swap,.toast,.wavebars.on i,.rec[aria-pressed="true"]{animation:none} }
+</style>
+
+<div class="app" id="app">
+  <div class="rolebar">
+    <span class="rb-label">디자인 초안</span>
+    <div class="rb-seg" role="group" aria-label="역할 바꾸기">
+      <button type="button" id="roleUser" data-role="user" aria-pressed="true">사용자</button>
+      <button type="button" id="roleOp" data-role="op" aria-pressed="false">운영자</button>
+      <button type="button" id="rolePastor" data-role="pastor" aria-pressed="false">목사님</button>
+    </div>
+  </div>
+
+  <div class="views">
+
+    <!-- 사용자 · 오늘 -->
+    <section class="view" id="v-today">
+      <div class="scroll">
+        <header class="hd">
+          <p class="hd-sub">11월 30일 월요일</p>
+          <h1 class="hd-title">오늘 함께할 기도 <em>3</em></h1>
+        </header>
+        <article class="card sermon">
+          <div class="row"><span class="pill plum">매일 묵상</span><span class="tiny plum-t">교회 전체</span></div>
+          <div class="row top">
+            <div class="grow stack"><h2 class="serif t18">두려워하지 말라 · 이사야 41:10</h2><p class="meta">담임목사 · 3분</p></div>
+            <button type="button" class="round" id="sermonPlay" data-act="sermon" aria-label="묵상 듣기"><i class="ic-play"></i></button>
+          </div>
+          <div class="bar" id="sermonBar"><i></i></div>
+        </article>
+        <h2 class="sec-t">시간 순 기도</h2>
+        <button type="button" class="card next" data-act="live">
+          <span class="row"><b class="time amber-t t18">05:30</b><span class="pill amber">9분 뒤 시작</span></span>
+          <span class="serif t18">김○○ 집사님의 수술과 회복을 위해</span>
+          <span class="meta"><b class="indigo-t">새벽기도방</b> · 기도 제목 3개 · 낭독 4분</span>
+        </button>
+        <button type="button" class="card" data-act="live">
+          <span class="row"><b class="time t18">12:00</b><span class="pill">예정</span></span>
+          <span class="serif t18">취업을 준비하는 청년들을 위해</span>
+          <span class="meta"><b>청년부 중보방</b> · 기도 제목 2개</span>
+        </button>
+        <button type="button" class="card" data-act="live">
+          <span class="row"><b class="time indigo-t t18">지금</b><span class="pill indigo">영상</span></span>
+          <span class="serif t18">필리핀 선교지에서 온 기도 편지</span>
+          <span class="meta"><b>선교 중보방</b> · 유튜브 · 방금 올라옴</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 사용자 · 기도방 목록 -->
+    <section class="view" id="v-rooms" hidden>
+      <div class="scroll">
+        <header class="hd"><p class="hd-sub">기도방</p><h1 class="hd-title">함께할 방 고르기</h1></header>
+        <input class="field" id="roomSearch" type="search" placeholder="방 이름 또는 초대 코드" aria-label="방 찾기">
+        <div class="stack" id="roomList" style="gap:12px"></div>
+      </div>
+    </section>
+
+    <!-- 사용자 · 기도방 첫 화면 -->
+    <section class="view" id="v-room" hidden>
+      <div class="scroll">
+        <button type="button" class="backbar" data-act="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>기도방</button>
+        <header class="hd"><p class="hd-sub" id="roomMeta">매일 05:30 · 42명</p><h1 class="hd-title" id="roomName">새벽기도방</h1></header>
+        <article class="card" style="border:2px solid var(--amber)">
+          <div class="row"><span class="pill amber-soft">공지</span><span class="meta push">박 권사 · 11/29</span></div>
+          <h2 class="serif t18">12월 첫 주 특별 새벽기도 안내</h2>
+          <p class="meta">12월 1일부터 한 주간은 5시에 시작합니다. 기도 부탁은 전날 밤 9시까지 올려 주세요.</p>
+        </article>
+        <h2 class="sec-t">다음 기도</h2>
+        <button type="button" class="card" data-act="live">
+          <span class="row"><b class="time t18">11/30 05:30</b><span class="pill amber">9분 뒤 시작</span></span>
+          <span class="serif t18">김○○ 집사님의 수술과 회복을 위해</span>
+          <span class="meta">기도 제목 3개 · 낭독 9분 30초</span>
+        </button>
+        <div class="row"><span>지난 공지 2</span><span class="meta push">모두 보기</span></div>
+      </div>
+      <div class="foot"><button type="button" class="btn outline" data-go="request">이 방에 기도 부탁하기</button></div>
+    </section>
+
+    <!-- 사용자 · 내 기도 -->
+    <section class="view" id="v-my" hidden>
+      <div class="scroll">
+        <header class="hd"><p class="hd-sub">내 기도</p><h1 class="hd-title">부탁한 기도 <em id="myCount">2</em></h1></header>
+        <div class="stack" id="myList" style="gap:12px"></div>
+      </div>
+      <div class="foot"><button type="button" class="btn" data-go="request">기도 부탁하기</button></div>
+    </section>
+
+    <!-- 사용자 · 기도 부탁하기 -->
+    <section class="view" id="v-request" hidden>
+      <div class="scroll">
+        <button type="button" class="backbar" data-act="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>내 기도</button>
+        <header class="hd"><h1 class="hd-title">기도 부탁하기</h1></header>
+        <div class="seg" role="group" aria-label="올리는 방법">
+          <button type="button" id="modeText" data-mode="text" aria-pressed="true">글로 쓰기</button>
+          <button type="button" id="modeYt" data-mode="yt" aria-pressed="false">유튜브 영상</button>
+        </div>
+        <textarea class="field" id="reqText" aria-label="기도 내용">어머니가 금요일에 무릎 수술을 받으세요. 수술과 회복을 위해 기도 부탁드립니다.</textarea>
+        <input class="field" id="reqYt" type="url" placeholder="유튜브 영상 주소 붙여 넣기" aria-label="유튜브 영상 주소" hidden>
+        <div class="card" style="padding:12px 16px"><div class="row"><span class="grow">이름을 가리고 올리기</span><button type="button" class="switch" id="reqAnon" role="switch" aria-checked="true" aria-label="이름을 가리고 올리기"></button></div></div>
+        <h2 class="sec-t">함께 기도해 줄 방</h2>
+        <div class="chips" id="reqRooms">
+          <button type="button" class="chip" id="chipDawn" aria-pressed="true">새벽기도방</button>
+          <button type="button" class="chip" id="chipYouth" aria-pressed="true">청년부 중보방</button>
+          <button type="button" class="chip" id="chipCell" aria-pressed="false">3구역 기도방</button>
+        </div>
+        <p class="hint">유튜브 영상을 고르면 운영자 정리를 거치지 않고 고른 방에 바로 올라갑니다.</p>
+      </div>
+      <div class="foot"><button type="button" class="btn" id="reqSubmit" data-act="submit">방 2곳에 기도 부탁하기</button></div>
+    </section>
+
+    <!-- 사용자 · 알림 -->
+    <section class="view" id="v-alerts" hidden>
+      <div class="scroll">
+        <header class="hd"><p class="hd-sub">알림</p><h1 class="hd-title">기도할 시간입니다</h1></header>
+        <button type="button" class="card next" data-act="live">
+          <span class="row"><span class="pill amber">지금</span><span class="meta push">05:20</span></span>
+          <span class="serif t18">10분 뒤 새벽기도방 기도가 시작됩니다</span>
+          <span class="meta">김○○ 집사님의 수술과 회복을 위해 외 2개</span>
+        </button>
+        <button type="button" class="card" data-act="live">
+          <span class="row"><span class="pill">어제 21:40</span></span>
+          <span class="serif t18">청년부 중보방에 새 기도 제목이 올라왔습니다</span>
+          <span class="meta">오늘 12:00에 함께 기도합니다</span>
+        </button>
+        <div class="card">
+          <span class="row"><span class="pill amber-soft">공지</span><span class="meta push">11/29</span></span>
+          <span class="serif t18">12월 첫 주 특별 새벽기도 안내</span>
+          <span class="meta">새벽기도방 · 박 권사</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 기도 시간: 기도방 -->
+    <section class="view night" id="v-live" hidden>
+      <div id="sky" aria-hidden="true"></div>
+      <div class="room-ui">
+        <div class="room-top">
+          <button type="button" class="icon-btn" data-act="leave" aria-label="기도방 나가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <b class="room-name">새벽기도방</b>
+          <span class="pill amber push">진행 중</span>
+        </div>
+        <div class="scenes" role="group" aria-label="초안용 장면 바꾸기">
+          <span>초안용 장면</span>
+          <button type="button" id="scEnter" data-scene="enter" aria-pressed="true">입장</button>
+          <button type="button" id="scRead" data-scene="read" aria-pressed="false">낭독</button>
+          <button type="button" id="scPray" data-scene="pray" aria-pressed="false">함께 기도</button>
+          <button type="button" id="scEnd" data-scene="end" aria-pressed="false">마침</button>
+        </div>
+        <div class="now" id="liveNow">
+          <span class="now-label" id="liveLabel">입장</span>
+          <h2 class="now-title serif" id="liveTitle">새벽기도방에 들어왔습니다</h2>
+          <p class="now-sub" id="liveSub">14명이 함께하고 있습니다</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="panel">
+          <div class="stack" id="liveProg" hidden>
+            <div class="bar" id="liveBar"><i></i></div>
+            <div class="row"><span class="time" id="liveT0">0:00</span><span class="time push" id="liveT1">0:09</span></div>
+          </div>
+          <div class="people"><span class="dot"></span><span id="livePeople">14명이 함께 기도하고 있습니다</span>
+            <span class="avs"><span>박</span><span>이</span><span>정</span><span>+11</span></span></div>
+          <div class="row" style="gap:10px">
+            <button type="button" class="btn glass" data-act="discord">디스코드 통화</button>
+            <button type="button" class="btn amber" id="amenBtn" data-act="amen">아멘 <span class="count" id="amenCount">23</span></button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="player" id="playBtn" data-act="toggleplay" aria-label="낭독 멈추기" hidden><i class="ic-pause"></i></button>
+    </section>
+
+    <!-- 운영자 · 기도 신청함 -->
+    <section class="view" id="v-inbox" hidden>
+      <div class="scroll">
+        <header class="hd"><p class="hd-sub">새벽기도방 · 방장</p><h1 class="hd-title">기도 신청함 <em>5</em></h1></header>
+        <div class="card" style="padding:12px 16px;background:var(--amber-soft);border-color:transparent"><div class="row"><span class="pill amber">공지</span><span class="grow">12월 첫 주 특별 새벽기도 안내</span><button type="button" class="tiny amber-t" data-act="notice" style="font-weight:600;min-height:44px">공지 쓰기</button></div></div>
+        <div class="stack" id="inboxList" style="gap:12px"></div>
+        <div class="card"><div class="row"><span class="pill indigo">영상</span><div class="grow stack" style="gap:2px"><b>필리핀 선교지 기도 편지</b><span class="meta">유튜브 · 방에 바로 올라감</span></div></div></div>
+      </div>
+      <div class="foot">
+        <button type="button" class="btn" id="inboxMake" data-go="record">고른 2건으로 기도 제목 만들기</button>
+        <button type="button" class="btn outline" data-go="record">신청 없이 직접 쓰기</button>
+      </div>
+    </section>
+
+    <!-- 운영자 · 낭독 등록 -->
+    <section class="view" id="v-record" hidden>
+      <div class="scroll">
+        <button type="button" class="backbar" data-act="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>기도 신청함</button>
+        <header class="hd"><p class="hd-sub">새벽기도방 · 기도 제목 1 / 3</p><h1 class="hd-title">낭독 등록</h1></header>
+        <div class="seg" role="group" aria-label="낭독 방법">
+          <button type="button" id="recMine" data-rec="mine" aria-pressed="true">직접 녹음</button>
+          <button type="button" id="recTts" data-rec="tts" aria-pressed="false">TTS로 읽기</button>
+        </div>
+        <article class="card"><span class="meta">낭독할 내용</span><p class="serif" style="font-size:17px;line-height:1.7">금요일에 수술을 받으시는 김○○ 집사님과 가족을 위해 기도합니다. 의료진의 손길을 붙드시고…</p></article>
+        <article class="card" style="gap:14px">
+          <div class="wavebars" id="recWave"></div>
+          <p class="big-time" id="recTime">0:00</p>
+          <button type="button" class="rec" id="recBtn" data-act="rec" aria-pressed="false" aria-label="녹음 시작"><i></i></button>
+          <p class="meta" id="recCap" style="text-align:center">누르면 녹음을 시작합니다</p>
+        </article>
+        <h2 class="sec-t">낭독 상태</h2>
+        <div class="card" style="gap:0">
+          <div class="list-row"><span class="grow">1. 김○○ 집사님의 수술</span><span class="pill" id="recState">아직 없음</span></div>
+          <div class="list-row"><span class="grow">2. 다음 세대와 교회학교</span><span class="pill indigo">녹음 완료 2:10</span></div>
+          <div class="list-row"><span class="grow">3. 선교지와 선교사님</span><span class="pill">아직 없음</span></div>
+        </div>
+      </div>
+      <div class="foot"><button type="button" class="btn" data-act="nexttopic">다음 기도 제목</button></div>
+    </section>
+
+    <!-- 목사님 · 교회 기도 주제 -->
+    <section class="view" id="v-themes" hidden>
+      <div class="scroll">
+        <header class="hd"><p class="hd-sub">교회 전체 · 모든 교인에게 보임</p><h1 class="hd-title" style="color:var(--plum)">교회 기도 주제</h1></header>
+        <article class="card" style="gap:0"><h2 class="sec-t" style="padding-bottom:4px">연간</h2>
+          <div class="list-row"><b class="time">2026</b><span class="grow">말씀으로 새로워지는 교회</span><span class="pill plum">지금</span></div>
+          <div class="list-row"><b class="time">2027</b><span class="grow">기도로 세우는 다음 세대</span><span class="pill">예정</span></div>
+        </article>
+        <article class="card" style="gap:0"><h2 class="sec-t" style="padding-bottom:4px">월간</h2>
+          <div class="list-row"><b class="time">12월</b><span class="grow">기다림과 감사의 달</span><span class="pill plum">지금</span></div>
+          <div class="list-row"><b class="time">1월</b><span class="grow">새해 첫 마음을 드리는 달</span><span class="pill">예정</span></div>
+          <div class="list-row" id="febRow"><b class="time">2월</b><span class="grow meta" id="febText">아직 없음</span><button type="button" class="btn sm quiet" id="febBtn" data-act="feb">넣기</button></div>
+        </article>
+        <article class="card" style="gap:0"><h2 class="sec-t" style="padding-bottom:4px">주간</h2>
+          <div class="list-row"><b class="time">11/30–12/6</b><span class="grow">치료 중인 성도들의 회복</span><span class="pill plum">지금</span></div>
+          <div class="list-row"><b class="time">12/7–12/13</b><span class="grow">성탄을 기다리는 이웃들</span><span class="pill">예정</span></div>
+        </article>
+        <p class="hint plum">“지금”인 주제만 모든 방의 기도 순서 맨 앞에 연간, 월간, 주간 순으로 들어갑니다.</p>
+      </div>
+      <div class="foot"><button type="button" class="btn plum" data-act="newtheme">새 주제 올리기</button></div>
+    </section>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="메뉴">
+    <button type="button" id="tabToday" data-tab="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.5 9.5l2 2M18.5 9.5l-2 2"/></svg>오늘</button>
+    <button type="button" id="tabRooms" data-tab="rooms"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.3"/><path d="M15.8 14.6a4.5 4.5 0 0 1 4.7 4.4"/></svg>기도방</button>
+    <button type="button" id="tabMy" data-tab="my"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>내 기도</button>
+    <button type="button" id="tabAlerts" data-tab="alerts"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림</button>
+  </nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var qsa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // ================= the pre-dawn sky (three.js) =================
+  var Sky = (function () {
+    var renderer = null, scene, camera, ready = false, box;
+    var TAN30 = Math.tan(Math.PI / 6), RC = 3.6, PEOPLE = 14;
+    var SC = {
+      enter: { dawn: 0.10, glow: 0.55, sun: -0.14, sunI: 0.0, ring: 0, rate: 1.0 },
+      read:  { dawn: 0.20, glow: 0.75, sun: -0.12, sunI: 0.0, ring: 1, rate: 1.0 },
+      pray:  { dawn: 0.36, glow: 1.0, sun: -0.07, sunI: 0.35, ring: 0, rate: 0.8 },
+      end:   { dawn: 1.0, glow: 1.0, sun: 0.15, sunI: 1.0, ring: 0, rate: 0.45 }
+    };
+    var cur = 'enter', sceneT = 0, T = 0, finaleIdx = 0, nextAuto = 2;
+    var P = { dawn: 0, glow: 0.2, sun: -0.14, sunI: 0, ring: 0 };
+    var skyU, glowScale = { value: 600 }, PR = 1;
+    var stars, sBase, sSp, sPh, NS, dust, dV, dA, ND = 220, lan, L = [], ringP, ringPos, ringG, ringM, RN = 160;
+    var sp, spV, spL, spM, spS, spI = 0, NP = 2400, rockets = [];
+    var CREAM = [1.0, 0.93, 0.80], PAL = [[1.0, 0.72, 0.38], [1.0, 0.86, 0.62], [0.96, 0.62, 0.76], [0.68, 0.72, 1.0]];
+    var tgt = { x: 0, y: 0, z: 0, a: 0 };
+    var api = { voice: false, onAutoAmen: function () {} };
+
+    function halfW() { return Math.min(12 * TAN30 * camera.aspect, 7); }
+    function sstep(a, b, x) { var t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); }
+    function makePoints(n) {
+      var g = new THREE.BufferGeometry();
+      var o = { n: n, pos: new Float32Array(n * 3), col: new Float32Array(n * 3), size: new Float32Array(n), alpha: new Float32Array(n), g: g };
+      g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3));
+      g.setAttribute('aColor', new THREE.BufferAttribute(o.col, 3));
+      g.setAttribute('aSize', new THREE.BufferAttribute(o.size, 1));
+      g.setAttribute('aAlpha', new THREE.BufferAttribute(o.alpha, 1));
+      var m = new THREE.ShaderMaterial({
+        uniforms: { uScale: glowScale }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'attribute float aSize; attribute float aAlpha; attribute vec3 aColor; uniform float uScale; varying float vA; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale / max(-mv.z, 0.1); gl_Position = projectionMatrix * mv; vA = aAlpha; vC = aColor; }',
+        fragmentShader: 'varying float vA; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float g = exp(-d * d * 5.0) + smoothstep(0.3, 0.0, d) * 0.6; gl_FragColor = vec4(vC, g * vA); }'
+      });
+      var p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p);
+      return o;
+    }
+    function touch(o) { o.g.attributes.position.needsUpdate = true; o.g.attributes.aAlpha.needsUpdate = true; o.g.attributes.aSize.needsUpdate = true; }
+    function emit(x, y, z, vx, vy, vz, life, size, c) {
+      var k = spI, j = k * 3; spI = (spI + 1) % NP;
+      sp.pos[j] = x; sp.pos[j + 1] = y; sp.pos[j + 2] = z; spV[j] = vx; spV[j + 1] = vy; spV[j + 2] = vz;
+      spL[k] = life; spM[k] = life; spS[k] = size; sp.col[j] = c[0]; sp.col[j + 1] = c[1]; sp.col[j + 2] = c[2];
+    }
+    function burst(x, y, z, c) {
+      var n, u, a, s, v, b;
+      emit(x, y, z, 0, 0, 0, 0.4, 5.5, CREAM);
+      for (n = 0; n < 110; n++) {
+        u = Math.random() * 2 - 1; a = Math.random() * 6.2832; s = Math.sqrt(1 - u * u); v = rnd(1.2, 3.2);
+        emit(x, y, z, Math.cos(a) * s * v, u * v, Math.sin(a) * s * v, rnd(1.2, 2.4), rnd(0.2, 0.42), Math.random() < 0.3 ? CREAM : c);
+      }
+      var tilt = rnd(0.2, 1.3);
+      for (n = 0; n < 44; n++) { b = 6.2832 * n / 44; emit(x, y, z, Math.cos(b) * 2.6, Math.sin(b) * 2.6 * Math.cos(tilt), Math.sin(b) * 2.6 * Math.sin(tilt), 1.7, 0.3, CREAM); }
+    }
+    function launch(x) {
+      if (x === undefined) x = rnd(-0.7, 0.7) * halfW();
+      rockets.push({ x: x, z: rnd(-1, 1.5), y0: 0.2, y1: rnd(4.4, 7.0), t: 0, d: rnd(0.85, 1.15), c: PAL[(Math.random() * PAL.length) | 0] });
+    }
+    function lanternTarget(l, idx) {
+      var hw = halfW(), a, th, rr, k;
+      if (cur === 'enter') {
+        var born = sceneT > l.born;
+        tgt.x = l.sx * Math.min(6.2, hw * 0.85); tgt.y = born ? 1.8 + l.sy * 5.0 : -1.5; tgt.z = -6 + l.sz * 7; tgt.a = born ? 1 : 0;
+      } else if (cur === 'read') {
+        a = 6.2832 * idx / PEOPLE + T * 0.06;
+        tgt.x = Math.cos(a) * Math.min(3.6, hw * 0.84); tgt.y = RC + Math.sin(a) * 2.5; tgt.z = 0; tgt.a = 1;
+      } else if (cur === 'pray') {
+        th = l.ph + T * l.w; rr = l.r * Math.min(1, hw / 6);
+        tgt.x = Math.cos(th) * rr; tgt.z = Math.sin(th) * rr * 0.6 - 1.5; tgt.y = l.h + Math.sin(T * 0.6 + l.ph) * 0.35; tgt.a = 1;
+      } else {
+        k = sstep(0, 4, sceneT); th = l.ph + T * 1.2; rr = (1 - k) * l.r * 0.6 * Math.min(1, hw / 6);
+        tgt.x = Math.cos(th) * rr; tgt.z = Math.sin(th) * rr * 0.4 - 4 * k; tgt.y = 3 + (1 - k) * (l.h - 3) + k; tgt.a = 1 - sstep(3, 5.5, sceneT);
+      }
+    }
+
+    api.init = function (container) {
+      if (ready) return true;
+      box = container;
+      if (typeof THREE === 'undefined') return false;
+      try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { renderer = null; }
+      if (!renderer) return false;
+      PR = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(PR);
+      box.appendChild(renderer.domElement);
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+      camera.position.set(0, 1.5, 12); camera.lookAt(0, 3, 0);
+
+      skyU = { uTime: { value: 0 }, uDawn: { value: 0 }, uGlow: { value: 0 }, uSun: { value: -0.14 }, uSunI: { value: 0 }, uAspect: { value: 1 }, uH: { value: 0.392 } };
+      var sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: skyU, depthTest: false, depthWrite: false,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: [
+          'varying vec2 vUv;',
+          'uniform float uTime, uDawn, uGlow, uSun, uSunI, uAspect, uH;',
+          'vec3 sky(vec2 p){',
+          '  float t = clamp((p.y - uH) / (1.0 - uH), 0.0, 1.0);',
+          '  vec3 top = mix(vec3(0.055,0.071,0.188), vec3(0.16,0.27,0.58), uDawn);',
+          '  vec3 mid = mix(vec3(0.145,0.173,0.388), vec3(0.88,0.53,0.57), uDawn);',
+          '  vec3 hor = mix(vec3(0.42,0.306,0.486), vec3(1.0,0.78,0.48), uDawn);',
+          '  vec3 c = mix(hor, mid, smoothstep(0.0, 0.45, t));',
+          '  c = mix(c, top, smoothstep(0.3, 1.0, t));',
+          '  c += vec3(0.94,0.63,0.29) * exp(-pow(t * 5.0, 2.0)) * (0.18 + 0.82 * uDawn) * uGlow;',
+          '  vec2 s = vec2(0.5, uH + uSun);',
+          '  float d = length(vec2((p.x - s.x) * uAspect, p.y - s.y));',
+          '  c += vec3(1.0,0.80,0.52) * exp(-d * d * 16.0) * uSunI;',
+          '  c += vec3(1.0,0.95,0.86) * smoothstep(0.047, 0.038, d) * uSunI;',
+          '  return c;',
+          '}',
+          'void main(){',
+          '  vec2 uv = vUv; vec3 col;',
+          '  if (uv.y >= uH) { col = sky(uv); }',
+          '  else {',
+          '    float dp = (uH - uv.y) / uH;',
+          '    vec2 q = vec2(uv.x + sin(uv.y * 160.0 + uTime * 1.6) * 0.006 * dp, uH + (uH - uv.y) * 1.35);',
+          '    col = sky(q) * (0.62 - 0.25 * dp);',
+          '    col = mix(col, vec3(0.03,0.04,0.12), (0.25 + 0.35 * dp) * (1.0 - uDawn * 0.6));',
+          '  }',
+          '  col += vec3(0.94,0.63,0.29) * exp(-pow((uv.y - uH) * 220.0, 2.0)) * 0.35 * uGlow;',
+          '  col *= 1.0 - 0.28 * pow(length(uv - 0.5) * 1.2, 2.0);',
+          '  gl_FragColor = vec4(col, 1.0);',
+          '}'
+        ].join('\n')
+      }));
+      sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+      var i, az, el2, R = 150, warm;
+      NS = PR > 1.5 ? 800 : 1300;
+      stars = makePoints(NS); sBase = new Float32Array(NS); sSp = new Float32Array(NS); sPh = new Float32Array(NS);
+      for (i = 0; i < NS; i++) {
+        az = rnd(-0.95, 0.95); el2 = rnd(0.02, 1.15);
+        stars.pos[i * 3] = R * Math.cos(el2) * Math.sin(az); stars.pos[i * 3 + 1] = R * Math.sin(el2) + 1.5; stars.pos[i * 3 + 2] = -R * Math.cos(el2) * Math.cos(az) + 12;
+        warm = Math.random() < 0.25;
+        stars.col[i * 3] = warm ? 1.0 : 0.82; stars.col[i * 3 + 1] = warm ? 0.88 : 0.87; stars.col[i * 3 + 2] = warm ? 0.72 : 1.0;
+        stars.size[i] = Math.random() < 0.06 ? rnd(1.6, 2.4) : rnd(0.5, 1.2);
+        sBase[i] = rnd(0.35, 1.0); sSp[i] = rnd(0.6, 2.6); sPh[i] = rnd(0, 6.28);
+      }
+      stars.g.attributes.aColor.needsUpdate = true; stars.g.attributes.aSize.needsUpdate = true;
+
+      dust = makePoints(ND); dV = new Float32Array(ND); dA = new Float32Array(ND);
+      for (i = 0; i < ND; i++) {
+        dust.pos[i * 3] = rnd(-8, 8); dust.pos[i * 3 + 1] = rnd(0, 9); dust.pos[i * 3 + 2] = rnd(-9, 7);
+        dust.col[i * 3] = 1.0; dust.col[i * 3 + 1] = rnd(0.75, 0.92); dust.col[i * 3 + 2] = rnd(0.5, 0.8);
+        dust.size[i] = rnd(0.05, 0.15); dV[i] = rnd(0.12, 0.5); dA[i] = rnd(0.2, 0.7);
+      }
+      dust.g.attributes.aColor.needsUpdate = true;
+
+      lan = makePoints(PEOPLE);
+      for (i = 0; i < PEOPLE; i++) {
+        L.push({ x: rnd(-3, 3), y: -1.5, z: rnd(-4, 1), a: 0, sx: rnd(-1, 1), sy: Math.random(), sz: Math.random(), ph: rnd(0, 6.28), r: rnd(2.4, 5.6), h: rnd(1.9, 6.6), w: rnd(0.12, 0.28) * (Math.random() < 0.5 ? -1 : 1), born: 0.3 + i * 0.2 });
+        lan.col[i * 3] = 1.0; lan.col[i * 3 + 1] = rnd(0.68, 0.8); lan.col[i * 3 + 2] = rnd(0.36, 0.5);
+      }
+      lan.g.attributes.aColor.needsUpdate = true;
+
+      ringP = makePoints(RN + 1); ringPos = new Float32Array(RN * 3);
+      ringG = new THREE.BufferGeometry(); ringG.setAttribute('position', new THREE.BufferAttribute(ringPos, 3));
+      ringM = new THREE.LineBasicMaterial({ color: 0xF0A04B, transparent: true, opacity: 0, depthTest: false, blending: THREE.AdditiveBlending });
+      var ringL = new THREE.LineLoop(ringG, ringM); ringL.frustumCulled = false; scene.add(ringL);
+      for (i = 0; i <= RN; i++) { ringP.col[i * 3] = 1.0; ringP.col[i * 3 + 1] = 0.74 + 0.16 * Math.sin(i * 0.07); ringP.col[i * 3 + 2] = 0.42; }
+      ringP.g.attributes.aColor.needsUpdate = true;
+
+      sp = makePoints(NP); spV = new Float32Array(NP * 3); spL = new Float32Array(NP); spM = new Float32Array(NP); spS = new Float32Array(NP);
+      ready = true;
+      api.resize();
+      return true;
+    };
+
+    api.resize = function () {
+      if (!ready) return;
+      var w = box.clientWidth, h = box.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      skyU.uAspect.value = w / h; glowScale.value = h * PR / (2 * TAN30);
+    };
+    // where the centre of the reading ring lands on screen, as a fraction from the top
+    api.ringTop = function () {
+      if (!ready) return 0.46;
+      camera.updateMatrixWorld();
+      var v = new THREE.Vector3(0, RC, 0).project(camera);
+      return 1 - (v.y + 1) / 2;
+    };
+    api.setScene = function (k) {
+      cur = k; sceneT = 0; finaleIdx = 0; nextAuto = 1.5;
+      if (k === 'enter') for (var n = 0; n < L.length; n++) { L[n].y = -1.5; L[n].a = 0; }
+    };
+    api.amen = function () { if (ready) launch(); };
+
+    api.step = function (dt) {
+      if (!ready) return;
+      T += dt; sceneT += dt;
+      var S = SC[cur], k = 1 - Math.exp(-dt * S.rate), i, j;
+      P.dawn += (S.dawn - P.dawn) * k; P.glow += (S.glow - P.glow) * k; P.sun += (S.sun - P.sun) * k; P.sunI += (S.sunI - P.sunI) * k;
+      P.ring += (S.ring - P.ring) * (1 - Math.exp(-dt * 2.2));
+      skyU.uTime.value = T; skyU.uDawn.value = P.dawn; skyU.uGlow.value = P.glow; skyU.uSun.value = P.sun; skyU.uSunI.value = P.sunI;
+
+      var fade = Math.pow(Math.max(1 - P.dawn, 0), 1.5);
+      for (i = 0; i < NS; i++) stars.alpha[i] = sBase[i] * (0.62 + 0.38 * Math.sin(T * sSp[i] + sPh[i])) * fade;
+      stars.g.attributes.aAlpha.needsUpdate = true;
+
+      var lift = 1 + P.dawn * 1.6;
+      for (i = 0; i < ND; i++) {
+        j = i * 3;
+        dust.pos[j + 1] += dV[i] * lift * dt; dust.pos[j] += Math.sin(T * 0.5 + i) * 0.05 * dt;
+        if (dust.pos[j + 1] > 9) dust.pos[j + 1] = 0;
+        dust.alpha[i] = dA[i] * (0.6 + 0.4 * Math.sin(T * 1.3 + i * 1.7)) * (0.55 + 0.45 * P.glow);
+      }
+      touch(dust);
+
+      var ease = 1 - Math.exp(-dt * 1.6), l;
+      for (i = 0; i < PEOPLE; i++) {
+        l = L[i]; lanternTarget(l, i);
+        l.x += (tgt.x - l.x) * ease; l.y += (tgt.y - l.y) * ease; l.z += (tgt.z - l.z) * ease; l.a += (tgt.a - l.a) * (1 - Math.exp(-dt * 2));
+        j = i * 3;
+        lan.pos[j] = l.x; lan.pos[j + 1] = l.y + Math.sin(T * 0.9 + l.ph) * 0.12; lan.pos[j + 2] = l.z;
+        lan.alpha[i] = l.a * (0.8 + 0.2 * Math.sin(T * 1.7 + l.ph * 2));
+        lan.size[i] = 1.1 + 0.12 * Math.sin(T * 1.1 + l.ph);
+      }
+      touch(lan);
+
+      // the draft has no real audio yet, so a made-up loudness curve moves the ring
+      var voice = api.voice ? Math.pow(Math.abs(Math.sin(T * 3.1) * Math.sin(T * 1.3 + 0.5)), 0.6) * (0.6 + 0.4 * Math.sin(T * 0.37)) : 0;
+      var e = P.ring * (0.2 + 0.8 * voice), RR = Math.min(1.9, halfW() * 0.5), an, r;
+      for (i = 0; i < RN; i++) {
+        an = 6.2832 * i / RN;
+        r = RR + e * (0.28 * Math.sin(i * 0.21 + T * 4) + 0.18 * Math.sin(i * 0.53 - T * 6.3) + 0.1 * Math.sin(i * 1.7 + T * 9));
+        j = i * 3;
+        ringPos[j] = ringP.pos[j] = Math.cos(an) * r; ringPos[j + 1] = ringP.pos[j + 1] = RC + Math.sin(an) * r; ringPos[j + 2] = ringP.pos[j + 2] = 0;
+        ringP.alpha[i] = P.ring * (0.35 + 0.65 * voice); ringP.size[i] = 0.14 + 0.1 * voice;
+      }
+      ringP.pos[RN * 3] = 0; ringP.pos[RN * 3 + 1] = RC; ringP.pos[RN * 3 + 2] = 0;
+      ringP.alpha[RN] = P.ring * (0.16 + 0.3 * voice); ringP.size[RN] = 4.5 + 2.5 * voice;
+      ringG.attributes.position.needsUpdate = true; ringM.opacity = P.ring * 0.9; touch(ringP);
+
+      var ro, u, x, y;
+      for (i = rockets.length - 1; i >= 0; i--) {
+        ro = rockets[i]; ro.t += dt;
+        u = Math.min(ro.t / ro.d, 1); y = ro.y0 + (ro.y1 - ro.y0) * (1 - Math.pow(1 - u, 3)); x = ro.x + Math.sin(u * 9) * 0.08;
+        emit(x, y, ro.z, 0, 0, 0, 0.14, 0.8, CREAM);
+        emit(x + rnd(-0.06, 0.06), y - rnd(0, 0.2), ro.z, rnd(-0.25, 0.25), rnd(-0.8, -0.4), rnd(-0.25, 0.25), rnd(0.5, 0.9), 0.16, ro.c);
+        emit(x + rnd(-0.06, 0.06), y - rnd(0, 0.2), ro.z, rnd(-0.25, 0.25), rnd(-0.8, -0.4), rnd(-0.25, 0.25), rnd(0.5, 0.9), 0.14, ro.c);
+        if (u >= 1) { burst(x, y, ro.z, ro.c); rockets.splice(i, 1); }
+      }
+      var drag = Math.exp(-dt * 1.1), q;
+      for (i = 0; i < NP; i++) {
+        if (spL[i] <= 0) { sp.alpha[i] = 0; continue; }
+        spL[i] -= dt; j = i * 3;
+        spV[j] *= drag; spV[j + 1] = spV[j + 1] * drag - 0.22 * dt; spV[j + 2] *= drag;
+        sp.pos[j] += spV[j] * dt; sp.pos[j + 1] += spV[j + 1] * dt; sp.pos[j + 2] += spV[j + 2] * dt;
+        q = Math.max(spL[i] / spM[i], 0);
+        sp.alpha[i] = Math.pow(q, 1.3) * (0.75 + 0.25 * Math.sin(T * 30 + i)); sp.size[i] = spS[i] * (0.55 + 0.45 * q);
+      }
+      sp.g.attributes.aColor.needsUpdate = true; touch(sp);
+
+      if (cur === 'pray') { nextAuto -= dt; if (nextAuto <= 0) { launch(); api.onAutoAmen(); nextAuto = rnd(1.4, 3.2); } }
+      if (cur === 'end') {
+        var times = [0.5, 1.1, 1.8, 2.4, 3.1, 3.9, 4.8];
+        while (finaleIdx < times.length && sceneT > times[finaleIdx]) { launch((finaleIdx / (times.length - 1) * 2 - 1) * halfW() * 0.7); finaleIdx++; }
+      }
+    };
+    api.render = function () { if (ready) renderer.render(scene, camera); };
+    api.settle = function (n) { for (var s = 0; s < n; s++) api.step(1 / 30); api.render(); };
+    return api;
+  })();
+
+  // ================= screens =================
+  var VIEWS = ['today', 'rooms', 'room', 'my', 'request', 'alerts', 'live', 'inbox', 'record', 'themes'];
+  var TAB_OF = { today: 'today', rooms: 'rooms', room: 'rooms', my: 'my', request: 'my', alerts: 'alerts' };
+  var HOME = { user: 'today', op: 'inbox', pastor: 'themes' };
+  var state = { role: 'user', view: 'today', stack: [] };
+  var toastTimer = 0;
+
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2400);
+  }
+  function show(v) {
+    VIEWS.forEach(function (k) { $('v-' + k).hidden = (k !== v); });
+    var e = $('v-' + v); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in');
+    var sc = e.querySelector('.scroll'); if (sc) sc.scrollTop = 0;
+    var wasLive = state.view === 'live';
+    state.view = v;
+    $('tabbar').hidden = !(state.role === 'user' && v !== 'live');
+    qsa('#tabbar button').forEach(function (b) { if (b.getAttribute('data-tab') === TAB_OF[v]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (v === 'live') Live.enter(); else if (wasLive) Live.leave();
+  }
+  function go(v) { if (v !== state.view) { state.stack.push(state.view); show(v); } }
+  function back() { show(state.stack.pop() || HOME[state.role]); }
+  function setRole(r) {
+    state.role = r; state.stack = [];
+    qsa('[data-role]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-role') === r ? 'true' : 'false'); });
+    show(HOME[r]);
+  }
+
+  // ---- 기도방 목록 ----
+  var rooms = [
+    { n: '새벽기도방', i: '새', m: '매일 05:30 · 42명', on: true },
+    { n: '청년부 중보방', i: '청', m: '매일 12:00 · 27명', on: true },
+    { n: '3구역 기도방', i: '3', m: '금 21:00 · 11명', on: false },
+    { n: '선교 중보방', i: '선', m: '수 20:00 · 19명', on: false }
+  ];
+  function renderRooms() {
+    var q = $('roomSearch').value.trim(), box = $('roomList'); box.textContent = '';
+    rooms.forEach(function (r, idx) {
+      if (q && r.n.indexOf(q) < 0) return;
+      var card = el('div', 'card'), row = el('div', 'row'), info = el('button', 'grow stack');
+      info.type = 'button'; info.style.gap = '2px'; info.setAttribute('data-room', idx);
+      info.appendChild(el('b', '', r.n)); info.appendChild(el('span', 'meta', r.m));
+      var tg = el('button', 'btn sm' + (r.on ? ' quiet' : ''), r.on ? '등록됨' : '등록'); tg.type = 'button'; tg.setAttribute('data-join', idx); tg.setAttribute('aria-pressed', r.on ? 'true' : 'false');
+      row.appendChild(el('span', 'av', r.i)); row.appendChild(info); row.appendChild(tg); card.appendChild(row); box.appendChild(card);
+    });
+    if (!box.children.length) box.appendChild(el('p', 'meta', '찾는 방이 없습니다. 초대 코드를 다시 확인해 주세요.'));
+  }
+  $('roomSearch').addEventListener('input', renderRooms);
+
+  // ---- 내 기도 ----
+  var my = [
+    { t: '어머니의 무릎 수술과 회복', s: [['11/29 접수됨 · 방 2곳', 1], ['새벽기도방 기도 제목에 담김', 1], ['11/30 05:30 · 14명이 함께 기도', 1], ['청년부 중보방 · 오늘 12:00 예정', 0]] },
+    { t: '금요일 면접을 앞두고', s: [['11/30 접수됨 · 방 1곳', 1], ['운영자가 확인하는 중', 0]] }
+  ];
+  function renderMy() {
+    var box = $('myList'); box.textContent = ''; $('myCount').textContent = my.length;
+    my.forEach(function (m) {
+      var card = el('article', 'card'), ol = el('ol', 'steps');
+      card.appendChild(el('h2', 'serif t18', m.t));
+      m.s.forEach(function (st) { ol.appendChild(el('li', st[1] ? 'ok' : '', st[0])); });
+      card.appendChild(ol); box.appendChild(card);
+    });
+  }
+
+  // ---- 기도 부탁하기 ----
+  var reqMode = 'text';
+  function reqRoomCount() { return qsa('#reqRooms .chip[aria-pressed="true"]').length; }
+  function updateReq() {
+    var n = reqRoomCount();
+    $('reqSubmit').textContent = n ? '방 ' + n + '곳에 기도 부탁하기' : '함께 기도해 줄 방을 골라 주세요';
+    $('reqSubmit').disabled = !n;
+  }
+  function submitReq() {
+    var n = reqRoomCount(), txt = (reqMode === 'yt' ? $('reqYt').value : $('reqText').value).trim();
+    if (!txt) { toast(reqMode === 'yt' ? '유튜브 영상 주소를 넣어 주세요' : '기도 내용을 적어 주세요'); return; }
+    my.unshift({ t: reqMode === 'yt' ? '유튜브 영상 기도' : (txt.length > 22 ? txt.slice(0, 22) + '…' : txt), s: [['방금 접수됨 · 방 ' + n + '곳', 1], [reqMode === 'yt' ? '고른 방에 바로 올라감' : '운영자가 확인하는 중', reqMode === 'yt' ? 1 : 0]] });
+    renderMy(); state.stack = []; show('my'); toast('방 ' + n + '곳에 기도를 부탁했습니다');
+  }
+
+  // ---- 운영자: 신청함, 낭독 ----
+  var inbox = [
+    { t: '어머니가 금요일에 무릎 수술을 받으세요…', m: '이름 가림 · 11/29', on: true },
+    { t: '김○○ 집사님 수술 일정이 잡혔습니다', m: '박○○ · 11/29', on: true },
+    { t: '금요일 면접을 앞두고 있습니다', m: '이○○ · 11/30', on: false },
+    { t: '아이가 새 학교에 잘 적응하도록', m: '이름 가림 · 11/30', on: false }
+  ];
+  function renderInbox() {
+    var box = $('inboxList'); box.textContent = ''; var n = 0;
+    inbox.forEach(function (it, idx) {
+      if (it.on) n++;
+      var b = el('button', 'card'); b.type = 'button'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', it.on ? 'true' : 'false'); b.setAttribute('data-inbox', idx);
+      b.style.flexDirection = 'row'; b.style.alignItems = 'center'; b.style.gap = '12px';
+      var s = el('span', 'grow stack'); s.style.gap = '2px'; s.appendChild(el('b', '', it.t)); s.appendChild(el('span', 'meta', it.m));
+      b.appendChild(el('span', 'check')); b.appendChild(s); box.appendChild(b);
+    });
+    $('inboxMake').textContent = n ? '고른 ' + n + '건으로 기도 제목 만들기' : '신청을 골라 주세요'; $('inboxMake').disabled = !n;
+  }
+  var rec = { on: false, t: 0, timer: 0 };
+  (function () { var w = $('recWave'); for (var i = 0; i < 36; i++) w.appendChild(el('i')); })();
+  function toggleRec() {
+    rec.on = !rec.on;
+    $('recBtn').setAttribute('aria-pressed', rec.on ? 'true' : 'false');
+    $('recBtn').setAttribute('aria-label', rec.on ? '녹음 멈추기' : '녹음 시작');
+    $('recWave').classList.toggle('on', rec.on);
+    if (rec.on) {
+      rec.t = 0; $('recTime').textContent = '0:00'; $('recCap').textContent = '누르면 녹음을 멈춥니다';
+      $('recState').className = 'pill amber-soft'; $('recState').textContent = '녹음 중';
+      rec.timer = setInterval(function () { rec.t++; $('recTime').textContent = mmss(rec.t); }, 1000);
+    } else {
+      clearInterval(rec.timer); $('recCap').textContent = '다시 누르면 처음부터 다시 녹음합니다';
+      $('recState').className = 'pill indigo'; $('recState').textContent = '녹음 완료 ' + mmss(rec.t);
+    }
+  }
+
+  // ---- 묵상 듣기 (오늘 화면) ----
+  var sermon = { on: false, t: 0, timer: 0 };
+  function toggleSermon() {
+    sermon.on = !sermon.on;
+    $('sermonPlay').firstElementChild.className = sermon.on ? 'ic-pause' : 'ic-play';
+    $('sermonPlay').style.color = '#FFFFFF';
+    $('sermonPlay').setAttribute('aria-label', sermon.on ? '묵상 멈추기' : '묵상 듣기');
+    clearInterval(sermon.timer);
+    if (sermon.on) sermon.timer = setInterval(function () { sermon.t = (sermon.t + 0.5) % 100; $('sermonBar').firstElementChild.style.width = sermon.t + '%'; }, 100);
+  }
+
+  // ================= 기도 시간 =================
+  var ORDER = [
+    { l: '교회 기도 주제 · 연간', t: '말씀으로 새로워지는 교회', by: '낭독 담임목사' },
+    { l: '교회 기도 주제 · 월간', t: '기다림과 감사의 달', by: '낭독 담임목사' },
+    { l: '교회 기도 주제 · 주간', t: '치료 중인 성도들의 회복', by: '낭독 담임목사' },
+    { l: '새벽기도방 · 기도 제목 1 / 3', t: '김○○ 집사님의 수술과 회복을 위해', by: '낭독 박 권사' },
+    { l: '새벽기도방 · 기도 제목 2 / 3', t: '다음 세대와 교회학교를 위해', by: '낭독 박 권사' },
+    { l: '새벽기도방 · 기도 제목 3 / 3', t: '선교지와 선교사님을 위해', by: '낭독 박 권사' }
+  ];
+  var Live = { on: false, scene: 'enter', sceneT: 0, idx: 0, t: 0, dur: 9, playing: true, amen: 23, raf: 0, last: 0, gl: false };
+  function setNow(label, title, sub) {
+    $('liveLabel').textContent = label; $('liveTitle').textContent = title; $('liveSub').textContent = sub;
+    var n = $('liveNow'); n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap');
+  }
+  function showItem() { var it = ORDER[Live.idx]; setNow(it.l, it.t, it.by); Live.t = 0; $('liveT1').textContent = mmss(Live.dur); }
+  function setPlaying(p) {
+    Live.playing = p; Sky.voice = p && Live.scene === 'read';
+    $('playBtn').firstElementChild.className = p ? 'ic-pause' : 'ic-play';
+    $('playBtn').setAttribute('aria-label', p ? '낭독 멈추기' : '낭독 이어 듣기');
+  }
+  Live.setScene = function (k) {
+    Live.scene = k; Live.sceneT = 0;
+    qsa('[data-scene]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scene') === k ? 'true' : 'false'); });
+    $('playBtn').hidden = (k !== 'read'); $('liveProg').hidden = (k !== 'read');
+    Sky.setScene(k);
+    if (k === 'enter') setNow('입장', '새벽기도방에 들어왔습니다', '14명이 함께하고 있습니다');
+    else if (k === 'read') { Live.idx = 0; showItem(); }
+    else if (k === 'pray') setNow('함께 기도', '이제 함께 기도합니다', '아멘을 누르면 빛이 올라갑니다');
+    else setNow('마침', '함께 기도했습니다', '14명이 함께했고, 아멘이 ' + Live.amen + '번 올랐습니다');
+    setPlaying(true);
+    if (still) Sky.settle(k === 'end' ? 260 : 150);
+  };
+  Live.place = function () { Sky.resize(); $('playBtn').style.top = (Sky.ringTop() * 100).toFixed(2) + '%'; if (still) Sky.settle(1); };
+  Live.tick = function (now) {
+    if (!Live.on) return;
+    Live.raf = requestAnimationFrame(Live.tick);
+    var dt = Math.min((now - Live.last) / 1000, 0.05); Live.last = now;
+    if (document.hidden || dt <= 0) return;
+    Live.sceneT += dt;
+    if (Live.scene === 'enter' && Live.sceneT > 4) Live.setScene('read');
+    else if (Live.scene === 'read' && Live.playing) {
+      Live.t += dt;
+      $('liveBar').firstElementChild.style.width = Math.min(Live.t / Live.dur * 100, 100) + '%'; $('liveT0').textContent = mmss(Live.t);
+      if (Live.t >= Live.dur) { Live.idx++; if (Live.idx >= ORDER.length) Live.setScene('pray'); else showItem(); }
+    }
+    if (!still) { Sky.step(dt); Sky.render(); }
+  };
+  Live.enter = function () {
+    Live.gl = Sky.init($('sky'));
+    Live.on = true; Live.amen = 23; $('amenCount').textContent = Live.amen;
+    Live.place(); Live.setScene('enter');
+    Live.last = performance.now(); cancelAnimationFrame(Live.raf); Live.raf = requestAnimationFrame(Live.tick);
+  };
+  Live.leave = function () { Live.on = false; cancelAnimationFrame(Live.raf); };
+  Live.addAmen = function () { Live.amen++; $('amenCount').textContent = Live.amen; };
+  Sky.onAutoAmen = Live.addAmen;
+  window.addEventListener('resize', function () { if (Live.on) Live.place(); });
+
+  // ================= one click handler for the whole draft =================
+  $('app').addEventListener('click', function (ev) {
+    var t = ev.target, b;
+    if ((b = t.closest('[data-role]'))) { setRole(b.getAttribute('data-role')); return; }
+    if ((b = t.closest('[data-tab]'))) { state.stack = []; show(b.getAttribute('data-tab')); return; }
+    if ((b = t.closest('[data-scene]'))) { Live.setScene(b.getAttribute('data-scene')); return; }
+    if ((b = t.closest('[data-go]'))) { if (!b.disabled) go(b.getAttribute('data-go')); return; }
+    if ((b = t.closest('[data-join]'))) { var r = rooms[+b.getAttribute('data-join')]; r.on = !r.on; renderRooms(); toast(r.on ? r.n + '을 등록했습니다' : r.n + ' 등록을 풀었습니다'); return; }
+    if ((b = t.closest('[data-room]'))) { var rm = rooms[+b.getAttribute('data-room')]; $('roomName').textContent = rm.n; $('roomMeta').textContent = rm.m; go('room'); return; }
+    if ((b = t.closest('[data-inbox]'))) { var it = inbox[+b.getAttribute('data-inbox')]; it.on = !it.on; renderInbox(); return; }
+    if ((b = t.closest('[data-mode]'))) {
+      reqMode = b.getAttribute('data-mode');
+      $('modeText').setAttribute('aria-pressed', reqMode === 'text' ? 'true' : 'false'); $('modeYt').setAttribute('aria-pressed', reqMode === 'yt' ? 'true' : 'false');
+      $('reqText').hidden = reqMode !== 'text'; $('reqYt').hidden = reqMode !== 'yt'; return;
+    }
+    if ((b = t.closest('[data-rec]'))) {
+      var tts = b.getAttribute('data-rec') === 'tts';
+      $('recMine').setAttribute('aria-pressed', tts ? 'false' : 'true'); $('recTts').setAttribute('aria-pressed', tts ? 'true' : 'false');
+      if (tts) toast('TTS 화면은 다음 초안에서 그립니다'); return;
+    }
+    if ((b = t.closest('.chip'))) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); updateReq(); return; }
+    if ((b = t.closest('.switch'))) { b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); return; }
+    if ((b = t.closest('[data-act]'))) {
+      switch (b.getAttribute('data-act')) {
+        case 'back': back(); break;
+        case 'live': go('live'); break;
+        case 'leave': back(); break;
+        case 'sermon': toggleSermon(); break;
+        case 'submit': submitReq(); break;
+        case 'toggleplay': setPlaying(!Live.playing); break;
+        case 'amen': Live.addAmen(); Sky.amen(); if (still) Sky.settle(34); break;
+        case 'discord': toast('디스코드 방이 열립니다. 초안에서는 열지 않습니다'); break;
+        case 'rec': toggleRec(); break;
+        case 'nexttopic': toast('다음 기도 제목으로 넘어갑니다'); break;
+        case 'notice': toast('공지 쓰기 화면은 다음 초안에서 그립니다'); break;
+        case 'newtheme': toast('새 주제 쓰기 화면은 다음 초안에서 그립니다'); break;
+        case 'feb': $('febText').textContent = '새 주제 (초안)'; $('febText').className = 'grow'; $('febBtn').outerHTML = '<span class="pill">예정</span>'; toast('2월 주제를 넣었습니다'); break;
+      }
+    }
+  });
+
+  renderRooms(); renderMy(); renderInbox(); updateReq();
+  $('v-today').classList.add('in');
+})();
+</script>

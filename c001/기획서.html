@@ -1,0 +1,950 @@
+<title>함께 기도해요 기획서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* layout: one reading column (max 1040px). Phone mockups sit in 3-up grids.
+   Two role colors run through every diagram: indigo = 운영자, dawn amber = 사용자.
+   Screens that happen at prayer time use a fixed pre-dawn sky. */
+:root{
+  --bg:#F2F4FA; --surface:#FFFFFF; --sunk:#E7EBF6; --ink:#1A2042; --muted:#5A6284; --line:#D5DBEB;
+  --op:#3847B8; --op-soft:#E3E7FB; --us:#A65812; --us-soft:#FCEBD6; --pa:#8A3466; --pa-soft:#F6E1EC; --dawn:#F0A04B; --on-accent:#FFFFFF;
+  --night-0:#0E1230; --night-1:#252C63; --night-2:#6B4E7C;
+  --shadow:0 1px 2px rgba(26,32,66,.06),0 12px 28px -14px rgba(26,32,66,.28);
+  --font-display:"Gowun Batang","Nanum Myeongjo","AppleMyungjo",serif;
+  --font-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1024; --surface:#161A36; --sunk:#1E2349; --ink:#E8EBF8; --muted:#9CA4C8; --line:#2B315B;
+    --op:#9DA8FF; --op-soft:#252C61; --us:#F2B36B; --us-soft:#3B2B19; --pa:#E79CC4; --pa-soft:#3A1F30; --dawn:#F0A04B; --on-accent:#0D1024;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 30px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1024; --surface:#161A36; --sunk:#1E2349; --ink:#E8EBF8; --muted:#9CA4C8; --line:#2B315B;
+  --op:#9DA8FF; --op-soft:#252C61; --us:#F2B36B; --us-soft:#3B2B19; --pa:#E79CC4; --pa-soft:#3A1F30; --dawn:#F0A04B; --on-accent:#0D1024;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 30px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
+p,h1,h2,h3,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:44px 80px;display:flex;flex-direction:column;gap:72px}
+
+/* ---------- page header ---------- */
+.top{display:flex;flex-direction:column;gap:18px}
+.kicker{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.top h1{font-family:var(--font-display);font-weight:700;font-size:clamp(2.3rem,6vw,3.6rem);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.top .lead{font-size:17px;max-width:38em;color:var(--ink)}
+.horizon{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--night-0),var(--night-1) 45%,var(--night-2) 72%,var(--dawn))}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts div{padding:14px 16px 14px 0;min-width:0}
+.facts div + div{padding-left:16px;border-left:1px solid var(--line)}
+.facts dt{font-size:12px;color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+dl{margin:0}
+
+/* ---------- sections ---------- */
+.sec{display:flex;flex-direction:column;gap:24px}
+.sec-h{display:flex;flex-direction:column;gap:8px;max-width:44em}
+.sec-h h2{font-family:var(--font-display);font-weight:700;font-size:1.65rem;line-height:1.3;text-wrap:balance}
+.sec-h p{color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;white-space:nowrap;vertical-align:middle}
+.tag.op{background:var(--op-soft);color:var(--op)}
+.tag.us{background:var(--us-soft);color:var(--us)}
+.tag.pa{background:var(--pa-soft);color:var(--pa)}
+.tag.sug{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.tag.s1{background:var(--ink);color:var(--bg)}
+.tag.s2{background:var(--sunk);color:var(--ink)}
+.tag.s3{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.scroll-x{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+
+/* ---------- swimlane ---------- */
+.flow{display:grid;grid-template-columns:64px repeat(8,minmax(112px,1fr));grid-template-rows:auto auto;min-width:960px}
+.band{grid-column:1/-1}
+.band.b-op{grid-row:1;border-bottom:1px dashed var(--line)}
+.band.b-us{grid-row:2}
+.lane{grid-column:1;display:grid;place-items:center;font-size:12px;font-weight:600;writing-mode:vertical-rl;letter-spacing:.2em}
+.lane.l-op{grid-row:1;color:var(--op)}
+.lane.l-us{grid-row:2;color:var(--us)}
+.lane.l-pa{grid-row:1;color:var(--pa)}
+.flow.pa-row{grid-template-rows:auto;border-bottom:1px dashed var(--line)}
+.step{position:relative;margin:16px 10px;padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.step b{font-size:13.5px;line-height:1.35}
+.step span{font-size:11.5px;line-height:1.45;color:var(--muted)}
+.step .n{font-family:var(--font-mono);font-size:11px;font-weight:500;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:var(--on-accent)}
+.step.op{background:var(--op-soft)} .step.op .n{background:var(--op)}
+.step.us{background:var(--us-soft)} .step.us .n{background:var(--us)}
+.step.pa{background:var(--pa-soft)}
+.step.none::after{content:none}
+.step.both{background:linear-gradient(180deg,var(--op-soft),var(--us-soft));justify-content:center}
+.step.both .n{background:var(--ink);color:var(--bg)}
+.step::after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--muted)}
+.step.dn::after{content:"↘";top:auto;bottom:-20px;transform:none}
+.step.up::after{content:"↗";top:-20px;transform:none}
+.step.both::after{content:none}
+
+/* ---------- roles ---------- */
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.role{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.role h3{font-family:var(--font-display);font-size:1.3rem;line-height:1.3}
+.role.op h3{color:var(--op)} .role.us h3{color:var(--us)} .role.pa h3{color:var(--pa)}
+.role > p{color:var(--muted);font-size:14px}
+.role li{padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.role li small{display:block;color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted)}
+
+/* ---------- phone mockups ---------- */
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px}
+.shot{display:flex;flex-direction:column;gap:12px;min-width:0}
+.shot figcaption{font-size:13.5px;color:var(--muted);max-width:280px;width:100%;margin-inline:auto}
+.shot figcaption b{display:block;color:var(--ink);font-size:14.5px}
+.phone{width:100%;max-width:280px;margin-inline:auto;padding:9px;border-radius:32px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.screen{min-height:500px;height:100%;border-radius:24px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;font-size:11.5px;line-height:1.5;overflow:hidden}
+.screen.night{
+  --bg:transparent; --surface:rgba(255,255,255,.09); --sunk:rgba(255,255,255,.07); --ink:#EEF0FB; --muted:#AEB5DA; --line:rgba(255,255,255,.16);
+  --op:#AAB4FF; --op-soft:rgba(157,168,255,.2); --us:#F6C287; --us-soft:rgba(240,160,75,.2); --pa:#F0B3D2; --pa-soft:rgba(231,156,196,.22); --on-accent:#0E1230;
+  background:linear-gradient(180deg,var(--night-0) 0%,var(--night-1) 62%,var(--night-2) 100%);
+}
+.m-sb{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--muted);padding-inline:4px}
+.m-h{display:flex;flex-direction:column;gap:1px;padding-inline:2px}
+.m-h small{font-size:10.5px;color:var(--muted)}
+.m-h strong{font-size:16px;font-weight:600;line-height:1.3}
+.m-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.m-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.m-card.hot{border-color:var(--dawn)}
+.m-t{font-weight:600;font-size:12.5px;line-height:1.4}
+.m-m{color:var(--muted);font-size:10.5px}
+.m-time{font-family:var(--font-mono);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+.m-pill{font-size:10px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.m-pill.soon{background:var(--us-soft);color:var(--us)}
+.m-pill.live{background:var(--dawn);color:#0E1230}
+.m-pill.op{background:var(--op-soft);color:var(--op)}
+.m-pill.pa{background:var(--pa-soft);color:var(--pa)}
+.m-seg.c3{grid-template-columns:repeat(3,1fr)}
+.screen.pa-ui{--op:var(--pa);--op-soft:var(--pa-soft)}
+.m-label{font-size:10.5px;font-weight:600;color:var(--muted);padding-inline:2px}
+.m-field{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}
+.m-field.ph{color:var(--muted)}
+.m-field.tall{min-height:74px}
+.m-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border-radius:10px;padding:3px;gap:3px}
+.m-seg span{text-align:center;padding:6px 4px;border-radius:8px;color:var(--muted);font-weight:600}
+.m-seg .on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.m-btn{text-align:center;font-weight:600;padding:10px;border-radius:12px;background:var(--op);color:var(--on-accent)}
+.m-btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.m-btn.sm{padding:6px 10px;border-radius:9px;font-size:10.5px;white-space:nowrap}
+.m-btn.warm{background:var(--dawn);color:#0E1230}
+.m-push{margin-top:auto}
+.m-tabs{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:8px;text-align:center;color:var(--muted);font-size:10.5px}
+.m-tabs .on{color:var(--op);font-weight:600}
+.m-tog{flex:none;width:30px;height:18px;border-radius:9px;background:var(--line);position:relative}
+.m-tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#FFFFFF}
+.m-tog.on{background:var(--op)} .m-tog.on::after{left:14px}
+.m-ck{flex:none;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--muted);position:relative}
+.m-ck.on{background:var(--op);border-color:var(--op)}
+.m-ck.on::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--on-accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.m-av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--op-soft);color:var(--op)}
+.m-av.spk{box-shadow:0 0 0 2px var(--dawn)}
+.m-avs{display:flex;gap:6px;align-items:center}
+.m-grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-chips{display:flex;flex-wrap:wrap;gap:5px}
+.m-chip{padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
+.m-chip.on{border-color:var(--op);color:var(--op);background:var(--op-soft);font-weight:600}
+.m-hint{font-size:10.5px;color:var(--us);background:var(--us-soft);border-radius:9px;padding:7px 9px}
+.wave{display:flex;align-items:center;gap:2px;height:26px;color:var(--muted)}
+.wave i{flex:1;min-width:1px;border-radius:1px;background:currentColor;opacity:.55}
+.wave i.pl{background:var(--dawn);opacity:1}
+.m-play{flex:none;width:28px;height:28px;border-radius:50%;background:var(--dawn);position:relative}
+.m-play::after{content:"";position:absolute;left:11px;top:8px;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent #0E1230}
+.m-rec{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;margin-inline:auto}
+.m-rec::after{content:"";width:20px;height:20px;border-radius:5px;background:#D8483A}
+.m-clock{font-family:var(--font-display);font-weight:700;font-size:54px;line-height:1;text-align:center;padding-top:26px;font-variant-numeric:tabular-nums}
+.m-center{text-align:center}
+.m-bub{align-self:flex-start;max-width:86%;background:var(--surface);border-radius:12px 12px 12px 3px;padding:6px 9px}
+.m-bub b{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.m-bub.me{align-self:flex-end;background:var(--op-soft);border-radius:12px 12px 3px 12px}
+.m-chat{display:flex;flex-direction:column;gap:6px}
+.m-prog{display:flex;flex-direction:column;gap:0}
+.m-prog li{position:relative;padding:0 0 9px 18px;font-size:11px;color:var(--muted)}
+.m-prog li::before{content:"";position:absolute;left:3px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.m-prog li::after{content:"";position:absolute;left:6.5px;top:14px;bottom:-4px;width:1px;background:var(--line)}
+.m-prog li:last-child{padding-bottom:0} .m-prog li:last-child::after{content:none}
+.m-prog li.ok{color:var(--ink)} .m-prog li.ok::before{background:var(--dawn)}
+
+/* ---------- timeline ---------- */
+.tl{max-width:760px;display:flex;flex-direction:column}
+.tl li{display:grid;grid-template-columns:64px 18px minmax(0,1fr);gap:0 14px;padding-bottom:22px;position:relative}
+.tl li:last-child{padding-bottom:0}
+.tl time{font-family:var(--font-mono);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;padding-top:1px}
+.tl .dot{position:relative}
+.tl .dot::before{content:"";position:absolute;left:4px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--dawn)}
+.tl li:not(:last-child) .dot::after{content:"";position:absolute;left:8.5px;top:20px;bottom:-26px;width:1px;background:var(--line)}
+.tl b{display:block}
+.tl span{color:var(--muted);font-size:14px}
+
+/* ---------- tables ---------- */
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+td.dim{color:var(--muted)}
+
+/* ---------- data model ---------- */
+.ents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.phones .box{align-self:start}
+.ent{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ent h3{font-size:15px;line-height:1.3}
+.ent h3 code{display:block;font-family:var(--font-mono);font-size:11.5px;font-weight:400;color:var(--muted)}
+.ent li{font-size:13px;color:var(--muted);padding:3px 0;border-top:1px solid var(--line)}
+
+/* ---------- decisions / roadmap ---------- */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box h3{font-size:15.5px;line-height:1.4}
+.box p{font-size:14px;color:var(--muted)}
+.box .pick{color:var(--ink)}
+.box .pick b{color:var(--op)}
+.box li{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.foot{font-family:var(--font-mono);font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+
+@media (max-width:880px){
+  .phones{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ents{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3{grid-template-columns:1fr}
+  .phones .box{grid-column:1/-1}
+  .roles{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .wrap{gap:56px;padding-block:28px 56px}
+  .phones,.roles,.grid2,.ents{grid-template-columns:1fr}
+  .facts{grid-template-columns:1fr}
+  .facts div + div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
+  .tl li{grid-template-columns:52px 18px minmax(0,1fr);gap:0 10px}
+}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="kicker">웹앱 기획서 · v0.5 · 2026.11.30 · c001</p>
+  <h1>함께 기도해요</h1>
+  <p class="lead">기도 제목을 모아 낭독으로 올려 두면, 정해진 시간에 알람이 울리고, 같은 방에 모여 함께 듣고 기도하는 교회 기도 웹앱입니다. 목사님은 교회 전체에 짧은 설교와 기도 주제를 내려 줍니다.</p>
+  <div class="horizon" role="presentation"></div>
+  <dl class="facts">
+    <div><dt>사용자 층</dt><dd>목사님 · 운영자 · 사용자</dd></div>
+    <div><dt>형태</dt><dd>모바일 웹앱 (홈 화면에 설치)</dd></div>
+    <div><dt>핵심 흐름</dt><dd>신청 → 낭독 → 알람 → 함께 기도</dd></div>
+  </dl>
+</header>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>한눈에 보는 흐름</h2>
+    <p>기도 한 번이 만들어져서 함께 드려지기까지 여덟 걸음입니다. 가운데 줄은 운영자가, 아랫줄은 사용자가 하는 일입니다. 맨 윗줄은 목사님이 교회 전체에 내려 주는 것으로, 여덟 걸음과 상관없이 늘 흐릅니다.</p>
+  </div>
+  <div class="scroll-x">
+    <div class="flow pa-row">
+      <div class="lane l-pa">목사님</div>
+      <div class="step pa none" style="grid-column:2/5;grid-row:1"><b>짧은 설교와 교회 모임</b><span>매일 묵상, 수요예배, 금요기도회, 주일예배 준비. 모든 교인의 첫 화면에 보인다</span></div>
+      <div class="step pa dn" style="grid-column:5/9;grid-row:1"><b>교회 기도 주제</b><span>주간, 월간, 연간 단위로 여러 개를 미리 올린다. 지금 해당하는 주제가 모든 방의 기도 순서 맨 앞에 들어간다</span></div>
+    </div>
+    <div class="flow">
+      <div class="band b-op"></div><div class="band b-us"></div>
+      <div class="lane l-op">운영자</div><div class="lane l-us">사용자</div>
+      <div class="step op dn" style="grid-column:2;grid-row:1"><i class="n">1</i><b>기도방 만들기</b><span>이름, 소개, 초대 코드</span></div>
+      <div class="step us" style="grid-column:3;grid-row:2"><i class="n">2</i><b>기도방 등록</b><span>함께할 방을 골라 둔다</span></div>
+      <div class="step us up" style="grid-column:4;grid-row:2"><i class="n">3</i><b>내 기도 신청</b><span>글 또는 유튜브, 보낼 방 선택</span></div>
+      <div class="step op" style="grid-column:5;grid-row:1"><i class="n">4</i><b>기도 제목 작성</b><span>신청을 묶거나 직접 쓴다</span></div>
+      <div class="step op" style="grid-column:6;grid-row:1"><i class="n">5</i><b>낭독 등록</b><span>직접 녹음 또는 TTS</span></div>
+      <div class="step op dn" style="grid-column:7;grid-row:1"><i class="n">6</i><b>기도 시간 등록</b><span>언제 함께 기도할지</span></div>
+      <div class="step us" style="grid-column:8;grid-row:2"><i class="n">7</i><b>알람 받기</b><span>시간이 되면 목록에서 방 선택</span></div>
+      <div class="step both" style="grid-column:9;grid-row:1/3"><i class="n">8</i><b>기도방에서 함께</b><span>낭독을 듣고, 통화하고, 채팅한다</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>세 사용자 층</h2>
+    <p>목사님은 방이 아니라 교회 전체에 대한 역할입니다. 운영자와 사용자는 방마다 따로 두어서, 한 사람이 어떤 방에서는 운영자, 다른 방에서는 사용자가 될 수 있습니다.</p>
+  </div>
+  <div class="roles">
+    <article class="role pa">
+      <h3>목사님</h3>
+      <p>교회 전체에 말씀과 기도 주제를 내려 주는 사람. 올린 것은 방 등록과 상관없이 모든 교인이 본다.</p>
+      <ul>
+        <li>교회 모임을 설정한다<small>매일 묵상, 수요예배, 금요기도회, 주일예배 준비. 예배를 위한 준비 기도 모임</small></li>
+        <li>짧은 설교를 등록한다<small>종류는 매일 묵상, 수요예배, 금요기도회, 주일예배 준비 등</small></li>
+        <li>교회 차원의 기도 주제를 정한다<small>주간, 월간, 연간 단위로 여러 개를 미리 올린다. 연간은 올해와 내년, 월간은 달마다, 주간은 주마다. 각 방에서 기도할 때 순서 맨 앞에 들어간다</small></li>
+      </ul>
+    </article>
+    <article class="role op">
+      <h3>운영자</h3>
+      <p>기도방을 열고, 기도 제목을 준비해 정해진 시간에 올리는 사람. 구역장, 중보기도 팀장, 교역자.</p>
+      <ul>
+        <li>기도방을 만든다</li>
+        <li>기도 제목을 만들어 올린다<small>신청받은 기도를 묶거나, 별도의 기도를 직접 쓴다. 교회 기도 주제는 맨 앞에 자동으로 들어간다</small></li>
+        <li>기도 제목 낭독을 등록한다<small>직접 읽어 녹음하거나 TTS로 읽게 한다</small></li>
+        <li>기도 시간을 등록한다</li>
+        <li>공지 사항을 등록한다<small>방장이 올리면 그 방 첫 화면 맨 위에 고정된다</small></li>
+        <li>기도 시간에 방을 진행한다 <span class="tag sug">제안</span><small>낭독 재생, 다음 기도 제목, 마치기</small></li>
+      </ul>
+    </article>
+    <article class="role us">
+      <h3>사용자</h3>
+      <p>기도를 부탁하고, 알람을 받아 방에 들어와 함께 기도하는 사람. 성도 누구나.</p>
+      <ul>
+        <li>기도방을 등록해 둔다</li>
+        <li>자신의 기도를 미리 등록한다<small>글로 쓰거나 유튜브 영상을 고른다. 영상은 방에 바로 올라간다</small></li>
+        <li>내 기도를 함께해 줄 방들을 고른다</li>
+        <li>기도 제목이 올라오면 정해진 시간에 알람을 받는다</li>
+        <li>기도 제목 목록에서 골라 기도방으로 들어간다</li>
+        <li>등록한 방의 공지 사항을 본다</li>
+        <li>목사님의 짧은 설교와 교회 모임을 본다<small>방을 등록하지 않아도 모든 교인에게 보인다</small></li>
+        <li>낭독을 듣고, 통화하고, 채팅한다</li>
+        <li>내 기도가 어디까지 왔는지 본다 <span class="tag sug">제안</span><small>접수 → 기도 제목에 담김 → 몇 명이 함께 기도했는지</small></li>
+      </ul>
+    </article>
+  </div>
+  <p class="note"><span class="tag sug">제안</span> 표시는 처음 요청에는 없었고 기획하면서 덧붙인 항목입니다. 빼도 나머지 흐름은 그대로 돌아갑니다.</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>사용자 화면 <span class="tag us">사용자</span></h2>
+    <p>알람을 누르면 두 번 안에 기도방에 들어가 있도록 짰습니다. 기도 시간에 보는 화면은 새벽 하늘빛으로 구분합니다.</p>
+  </div>
+  <div class="phones">
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>5:21</span><span>LTE 82%</span></div>
+        <div class="m-h"><small>11월 30일 월요일</small><strong>오늘 함께할 기도 3</strong></div>
+        <div class="m-card"><div class="m-row"><span class="m-pill pa">매일 묵상</span><span class="m-m">담임목사 · 3분</span></div><p class="m-t">두려워하지 말라 · 이사야 41:10</p></div>
+        <div class="m-card hot">
+          <div class="m-row"><span class="m-time">05:30</span><span class="m-pill soon">9분 뒤</span></div>
+          <p class="m-t">김○○ 집사님의 수술과 회복을 위해</p>
+          <p class="m-m">새벽기도방 · 기도 제목 3개 · 낭독 4분</p>
+        </div>
+        <div class="m-card">
+          <div class="m-row"><span class="m-time">12:00</span><span class="m-pill">예정</span></div>
+          <p class="m-t">취업을 준비하는 청년들을 위해</p>
+          <p class="m-m">청년부 중보방 · 기도 제목 2개</p>
+        </div>
+        <div class="m-card">
+          <div class="m-row"><span class="m-time">지금</span><span class="m-pill op">영상</span></div>
+          <p class="m-t">필리핀 선교지에서 온 기도 편지</p>
+          <p class="m-m">선교 중보방 · 유튜브 · 방금 올라옴</p>
+        </div>
+        <div class="m-tabs"><span class="on">오늘</span><span>기도방</span><span>내 기도</span><span>알림</span></div>
+      </div></div>
+      <figcaption><b>오늘의 기도 목록</b>등록한 방들의 기도 제목이 시간 순으로 모입니다. 고르면 그 방으로 들어갑니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>9:14</span><span>LTE 80%</span></div>
+        <div class="m-h"><small>기도방</small><strong>함께할 방 고르기</strong></div>
+        <div class="m-field ph">방 이름 또는 초대 코드</div>
+        <div class="m-card"><div class="m-row"><span class="m-av">새</span><div class="m-grow"><span class="m-t">새벽기도방</span><span class="m-m">매일 05:30 · 42명</span></div><span class="m-btn ghost sm">등록됨</span></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-av">청</span><div class="m-grow"><span class="m-t">청년부 중보방</span><span class="m-m">매일 12:00 · 27명</span></div><span class="m-btn ghost sm">등록됨</span></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-av">3</span><div class="m-grow"><span class="m-t">3구역 기도방</span><span class="m-m">금 21:00 · 11명</span></div><span class="m-btn sm">등록</span></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-av">선</span><div class="m-grow"><span class="m-t">선교 중보방</span><span class="m-m">수 20:00 · 19명</span></div><span class="m-btn sm">등록</span></div></div>
+        <div class="m-tabs"><span>오늘</span><span class="on">기도방</span><span>내 기도</span><span>알림</span></div>
+      </div></div>
+      <figcaption><b>기도방 등록</b>초대 코드나 이름으로 찾아 등록합니다. 등록한 방의 기도만 목록과 알람에 나옵니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>9:16</span><span>LTE 80%</span></div>
+        <div class="m-h"><small>내 기도</small><strong>기도 부탁하기</strong></div>
+        <div class="m-seg"><span class="on">글로 쓰기</span><span>유튜브 영상</span></div>
+        <div class="m-field tall">어머니가 금요일에 무릎 수술을 받으세요. 수술과 회복을 위해 기도 부탁드립니다.</div>
+        <div class="m-row"><span>이름을 가리고 올리기</span><span class="m-tog on"></span></div>
+        <span class="m-label">함께 기도해 줄 방</span>
+        <div class="m-chips"><span class="m-chip on">새벽기도방</span><span class="m-chip on">청년부 중보방</span><span class="m-chip">3구역 기도방</span></div>
+        <p class="m-hint">유튜브 영상을 고르면 운영자 정리를 거치지 않고 고른 방에 바로 올라갑니다.</p>
+        <div class="m-btn m-push">방 2곳에 기도 부탁하기</div>
+      </div></div>
+      <figcaption><b>내 기도 등록</b>글 또는 유튜브 영상으로 미리 올리고, 함께 기도해 줄 방을 여러 개 고릅니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen night">
+        <div class="m-sb"><span>LTE</span><span>82%</span></div>
+        <p class="m-clock">5:20</p>
+        <p class="m-center m-m">11월 30일 월요일</p>
+        <div class="m-card hot">
+          <div class="m-row"><span class="m-m">함께 기도해요</span><span class="m-m">지금</span></div>
+          <p class="m-t">10분 뒤 새벽기도방 기도가 시작됩니다</p>
+          <p class="m-m">김○○ 집사님의 수술과 회복을 위해 외 2개</p>
+        </div>
+        <div class="m-card">
+          <div class="m-row"><span class="m-m">함께 기도해요</span><span class="m-m">어제 21:40</span></div>
+          <p class="m-t">청년부 중보방에 새 기도 제목이 올라왔습니다</p>
+          <p class="m-m">오늘 12:00에 함께 기도합니다</p>
+        </div>
+        <p class="m-center m-m m-push">알림을 누르면 기도방으로 들어갑니다</p>
+      </div></div>
+      <figcaption><b>알람</b>운영자가 등록한 시간에 맞춰 울립니다. 몇 분 전에 받을지는 방마다 사용자가 정합니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen night">
+        <div class="m-sb"><span>5:34</span><span>LTE 81%</span></div>
+        <div class="m-row"><strong class="m-t">‹ 새벽기도방</strong><span class="m-pill live">진행 중</span></div>
+        <div class="m-card">
+          <span class="m-m">기도 제목 1 / 3 · 낭독 박 권사</span>
+          <p class="m-t">김○○ 집사님의 수술과 회복을 위해</p>
+          <div class="m-row"><span class="m-play"></span><div class="wave m-grow" data-n="30" data-p="0.34" style="flex-direction:row"></div></div>
+          <div class="m-row"><span class="m-time">1:12</span><span class="m-time">3:40</span></div>
+        </div>
+        <div class="m-row"><div class="m-avs"><span class="m-av spk">박</span><span class="m-av">이</span><span class="m-av">정</span><span class="m-av">최</span><span class="m-av">+10</span></div></div>
+        <span class="m-m">14명이 함께 기도하고 있습니다</span>
+        <div class="m-card">
+          <div class="m-row"><span class="m-t">통화와 채팅</span><span class="m-pill">디스코드</span></div>
+          <p class="m-m">누르면 새벽기도방 디스코드 방이 열립니다</p>
+        </div>
+        <div class="m-row m-push"><span class="m-btn ghost sm m-grow">디스코드 통화 들어가기</span><span class="m-btn warm sm">아멘 23</span></div>
+      </div></div>
+      <figcaption><b>기도방</b>낭독을 같이 듣고 “아멘”으로 함께합니다. 통화와 채팅은 방마다 연결해 둔 디스코드 방에서 합니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>7:02</span><span>LTE 78%</span></div>
+        <div class="m-h"><small>내 기도</small><strong>부탁한 기도 2</strong></div>
+        <div class="m-card">
+          <p class="m-t">어머니의 무릎 수술과 회복</p>
+          <ol class="m-prog">
+            <li class="ok">11/29 접수됨 · 방 2곳</li>
+            <li class="ok">새벽기도방 기도 제목에 담김</li>
+            <li class="ok">11/30 05:30 · 14명이 함께 기도</li>
+            <li>청년부 중보방 · 오늘 12:00 예정</li>
+          </ol>
+        </div>
+        <div class="m-card">
+          <p class="m-t">금요일 면접을 앞두고</p>
+          <ol class="m-prog">
+            <li class="ok">11/30 접수됨 · 방 1곳</li>
+            <li>운영자가 확인하는 중</li>
+          </ol>
+        </div>
+        <div class="m-btn ghost">낭독 다시 듣기</div>
+        <div class="m-tabs"><span>오늘</span><span>기도방</span><span class="on">내 기도</span><span>알림</span></div>
+      </div></div>
+      <figcaption><b>내 기도 현황 <span class="tag sug">제안</span></b>부탁한 기도가 어느 방에서 언제 드려졌는지, 몇 명이 함께했는지 보여 줍니다.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>운영자 화면 <span class="tag op">운영자</span></h2>
+    <p>방 만들기부터 시간 등록까지 순서대로 넘어가는 다섯 화면과, 기도 시간에 쓰는 진행 화면 하나입니다. 같은 화면을 PC에서도 씁니다.</p>
+  </div>
+  <div class="phones">
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>20:10</span><span>LTE 64%</span></div>
+        <div class="m-h"><small>운영</small><strong>기도방 만들기</strong></div>
+        <span class="m-label">방 이름</span>
+        <div class="m-field">새벽기도방</div>
+        <span class="m-label">소개</span>
+        <div class="m-field">매일 새벽 5시 30분, 교회와 성도를 위해 함께 기도합니다.</div>
+        <span class="m-label">들어오는 방법</span>
+        <div class="m-seg"><span class="on">초대 코드</span><span>누구나</span></div>
+        <div class="m-row"><span>기도 신청 받기</span><span class="m-tog on"></span></div>
+        <span class="m-label">디스코드 초대 주소</span>
+        <div class="m-field ph">discord.gg/…</div>
+        <div class="m-btn m-push">방 만들기</div>
+      </div></div>
+      <figcaption><b>기도방 만들기</b>이름, 소개, 들어오는 방법을 정합니다. 만들면 초대 코드와 링크가 나옵니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>20:14</span><span>LTE 64%</span></div>
+        <div class="m-h"><small>새벽기도방</small><strong>기도 신청함 5</strong></div>
+        <div class="m-card"><div class="m-row"><span class="m-ck on"></span><div class="m-grow"><span class="m-t">어머니가 금요일에 무릎 수술을…</span><span class="m-m">이름 가림 · 11/29</span></div></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-ck on"></span><div class="m-grow"><span class="m-t">김○○ 집사님 수술 일정이 잡혔습니다</span><span class="m-m">박○○ · 11/29</span></div></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-ck"></span><div class="m-grow"><span class="m-t">금요일 면접을 앞두고 있습니다</span><span class="m-m">이○○ · 11/30</span></div></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-pill op">영상</span><div class="m-grow"><span class="m-t">필리핀 선교지 기도 편지</span><span class="m-m">유튜브 · 방에 바로 올라감</span></div></div></div>
+        <div class="m-btn m-push">고른 2건으로 기도 제목 만들기</div>
+        <div class="m-btn ghost">신청 없이 직접 쓰기</div>
+      </div></div>
+      <figcaption><b>기도 신청함</b>이 방으로 들어온 신청이 모입니다. 여러 건을 골라 기도 제목 하나로 묶습니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>20:19</span><span>LTE 63%</span></div>
+        <div class="m-h"><small>새벽기도방 · 11/30</small><strong>기도 제목 쓰기</strong></div>
+        <span class="m-label">제목</span>
+        <div class="m-field">김○○ 집사님의 수술과 회복을 위해</div>
+        <span class="m-label">읽을 내용</span>
+        <div class="m-field tall">금요일에 수술을 받으시는 김○○ 집사님과 가족을 위해 기도합니다. 의료진의 손길을 붙드시고…</div>
+        <span class="m-m">신청 2건 연결됨</span>
+        <span class="m-label">오늘의 순서</span>
+        <div class="m-card"><div class="m-row"><span class="m-pill pa">교회</span><span class="m-grow m-t">교회 기도 주제 3개</span><span class="m-m">맨 앞 고정</span></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-time">1</span><span class="m-grow m-t">김○○ 집사님의 수술과 회복</span></div></div>
+        <div class="m-card"><div class="m-row"><span class="m-time">2</span><span class="m-grow m-t">다음 세대와 교회학교</span></div></div>
+        <div class="m-btn m-push">저장하고 낭독 등록으로</div>
+      </div></div>
+      <figcaption><b>기도 제목 작성</b>신청 글을 다듬어 읽을 내용으로 만듭니다. 여러 제목의 순서도 여기서 정합니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>20:26</span><span>LTE 62%</span></div>
+        <div class="m-h"><small>기도 제목 1 / 3</small><strong>낭독 등록</strong></div>
+        <div class="m-seg"><span class="on">직접 녹음</span><span>TTS로 읽기</span></div>
+        <div class="m-card">
+          <p class="m-m">읽을 내용을 보면서 녹음합니다</p>
+          <div class="wave" data-n="34" data-p="0.6"></div>
+          <p class="m-center m-time">0:42</p>
+          <span class="m-rec"></span>
+          <p class="m-center m-m">누르면 녹음을 멈춥니다</p>
+        </div>
+        <span class="m-label">낭독 상태</span>
+        <div class="m-row"><span>1. 김○○ 집사님의 수술</span><span class="m-pill soon">녹음 중</span></div>
+        <div class="m-row"><span>2. 다음 세대와 교회학교</span><span class="m-pill op">TTS 완료 2:10</span></div>
+        <div class="m-row"><span>3. 선교지와 선교사님</span><span class="m-pill">아직 없음</span></div>
+        <div class="m-btn m-push">다음 기도 제목</div>
+      </div></div>
+      <figcaption><b>낭독 등록</b>기도 제목마다 직접 녹음하거나 TTS 음성을 만듭니다. 올리기 전에 미리 들어 볼 수 있습니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>20:33</span><span>LTE 61%</span></div>
+        <div class="m-h"><small>새벽기도방</small><strong>기도 시간 등록</strong></div>
+        <span class="m-label">함께 기도할 시간</span>
+        <div class="m-row"><div class="m-field m-grow">11월 30일 (월)</div><div class="m-field m-time">05:30</div></div>
+        <span class="m-label">반복</span>
+        <div class="m-chips"><span class="m-chip on">월</span><span class="m-chip on">화</span><span class="m-chip on">수</span><span class="m-chip on">목</span><span class="m-chip on">금</span><span class="m-chip on">토</span><span class="m-chip">일</span></div>
+        <span class="m-label">알람 보내는 때</span>
+        <div class="m-row"><span>기도 제목을 올렸을 때</span><span class="m-tog on"></span></div>
+        <div class="m-row"><span>시작 10분 전</span><span class="m-tog on"></span></div>
+        <div class="m-row"><span>시작할 때</span><span class="m-tog"></span></div>
+        <p class="m-hint">기도 제목 3개 · 낭독 9분 30초가 05:30에 열립니다.</p>
+        <div class="m-btn m-push">이 시간으로 올리기</div>
+      </div></div>
+      <figcaption><b>기도 시간 등록</b>시간을 정하면 등록한 사용자 모두의 목록에 올라가고 알람이 예약됩니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen night">
+        <div class="m-sb"><span>5:34</span><span>LTE 90%</span></div>
+        <div class="m-row"><strong class="m-t">새벽기도방 진행</strong><span class="m-pill live">진행 중</span></div>
+        <div class="m-card">
+          <span class="m-m">지금 낭독 1 / 3</span>
+          <p class="m-t">김○○ 집사님의 수술과 회복을 위해</p>
+          <div class="wave" data-n="34" data-p="0.34"></div>
+          <div class="m-row"><span class="m-btn ghost sm">처음부터</span><span class="m-btn warm sm">잠시 멈춤</span><span class="m-btn ghost sm">다음 제목</span></div>
+        </div>
+        <div class="m-row"><span>2. 다음 세대와 교회학교</span><span class="m-pill">대기</span></div>
+        <div class="m-row"><span>3. 선교지와 선교사님</span><span class="m-pill">대기</span></div>
+        <div class="m-card">
+          <div class="m-row"><span class="m-t">참여 14명</span><span class="m-m">낭독을 듣는 중</span></div>
+          <div class="m-avs"><span class="m-av spk">박</span><span class="m-av">이</span><span class="m-av">정</span><span class="m-av">최</span><span class="m-av">+10</span></div>
+        </div>
+        <div class="m-btn ghost m-push">기도 마치기</div>
+      </div></div>
+      <figcaption><b>진행 화면 <span class="tag sug">제안</span></b>기도 시간에 운영자만 보는 조작판. 낭독을 멈추거나 다음 제목으로 넘기고, 기도를 마칩니다.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>공지 사항 <span class="tag op">운영자</span></h2>
+    <p>방장은 기도 제목과 별개로 방에 알릴 글을 올립니다. 방장은 그 방을 만든 운영자입니다.</p>
+  </div>
+  <div class="phones">
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>21:05</span><span>LTE 58%</span></div>
+        <div class="m-h"><small>새벽기도방 · 방장</small><strong>공지 사항 쓰기</strong></div>
+        <span class="m-label">제목</span>
+        <div class="m-field">12월 첫 주 특별 새벽기도 안내</div>
+        <span class="m-label">내용</span>
+        <div class="m-field tall">12월 1일부터 한 주간은 5시에 시작합니다. 기도 부탁은 전날 밤 9시까지 올려 주세요.</div>
+        <div class="m-row"><span>방 맨 위에 고정</span><span class="m-tog on"></span></div>
+        <div class="m-row"><span>등록한 사용자에게 알림 보내기</span><span class="m-tog on"></span></div>
+        <span class="m-label">올린 공지</span>
+        <div class="m-row"><span>주차장 공사 안내</span><span class="m-pill">11/22</span></div>
+        <div class="m-row"><span>기도방 이용 약속</span><span class="m-pill">11/15</span></div>
+        <div class="m-btn m-push">공지 올리기</div>
+      </div></div>
+      <figcaption><b>공지 등록</b>방장이 제목과 내용을 쓰고, 맨 위에 고정할지와 알림을 보낼지 고릅니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>21:12</span><span>LTE 77%</span></div>
+        <div class="m-h"><small>매일 05:30 · 42명</small><strong>‹ 새벽기도방</strong></div>
+        <div class="m-card hot">
+          <div class="m-row"><span class="m-pill soon">공지</span><span class="m-m">박 권사 · 11/29</span></div>
+          <p class="m-t">12월 첫 주 특별 새벽기도 안내</p>
+          <p class="m-m">12월 1일부터 한 주간은 5시에 시작합니다. 기도 부탁은 전날 밤 9시까지 올려 주세요.</p>
+        </div>
+        <span class="m-label">다음 기도</span>
+        <div class="m-card">
+          <div class="m-row"><span class="m-time">11/30 05:30</span><span class="m-pill">예정</span></div>
+          <p class="m-t">김○○ 집사님의 수술과 회복을 위해</p>
+          <p class="m-m">기도 제목 3개 · 낭독 9분 30초</p>
+        </div>
+        <div class="m-row"><span>지난 공지 2</span><span class="m-m">모두 보기 ›</span></div>
+        <div class="m-btn ghost m-push">이 방에 기도 부탁하기</div>
+        <div class="m-tabs"><span>오늘</span><span class="on">기도방</span><span>내 기도</span><span>알림</span></div>
+      </div></div>
+      <figcaption><b>사용자가 보는 공지</b>등록한 방에 들어가면 고정된 공지가 맨 위에 보이고, 지난 공지는 따로 모아 봅니다.</figcaption>
+    </figure>
+
+    <div class="box">
+      <h3>공지 사항 규칙</h3>
+      <ul>
+        <li>그 방의 방장만 올리고, 고치고, 내린다</li>
+        <li>고정한 공지는 방 첫 화면 맨 위에 한 개만 보인다</li>
+        <li>올릴 때 알림을 보낼지는 방장이 고른다</li>
+        <li>기도 제목과 달리 낭독과 시간 예약이 없는 글이다</li>
+        <li>그 방을 등록한 사용자에게만 보인다</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>목사님 화면 <span class="tag pa">목사님</span></h2>
+    <p>목사님이 올린 것은 방 등록과 상관없이 모든 교인에게 보입니다. 앞의 세 장은 목사님이 쓰는 화면, 뒤의 두 장은 그것이 교인과 기도방에 나타나는 모습입니다.</p>
+  </div>
+  <div class="phones">
+
+    <figure class="shot">
+      <div class="phone"><div class="screen pa-ui">
+        <div class="m-sb"><span>16:02</span><span>LTE 71%</span></div>
+        <div class="m-h"><small>교회 전체 · 모든 교인에게 보임</small><strong>교회 모임 설정</strong></div>
+        <div class="m-card"><div class="m-row"><div class="m-grow"><span class="m-t">매일 묵상</span><span class="m-m">매일 06:00 · 올리면 알림</span></div><span class="m-tog on"></span></div></div>
+        <div class="m-card"><div class="m-row"><div class="m-grow"><span class="m-t">수요예배</span><span class="m-m">수 19:30 · 30분 전 알림</span></div><span class="m-tog on"></span></div></div>
+        <div class="m-card"><div class="m-row"><div class="m-grow"><span class="m-t">금요기도회</span><span class="m-m">금 21:00 · 30분 전 알림</span></div><span class="m-tog on"></span></div></div>
+        <div class="m-card"><div class="m-row"><div class="m-grow"><span class="m-t">주일예배 준비</span><span class="m-m">주일 10:20 · 예배 40분 전</span></div><span class="m-tog on"></span></div></div>
+        <div class="m-btn ghost m-push">모임 종류 추가</div>
+        <div class="m-btn">저장</div>
+      </div></div>
+      <figcaption><b>교회 모임 설정</b>매일 묵상, 수요예배, 금요기도회, 주일예배 준비의 요일과 시간, 알림을 정합니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen pa-ui">
+        <div class="m-sb"><span>16:10</span><span>LTE 70%</span></div>
+        <div class="m-h"><small>교회 전체</small><strong>짧은 설교 올리기</strong></div>
+        <span class="m-label">종류</span>
+        <div class="m-chips"><span class="m-chip on">매일 묵상</span><span class="m-chip">수요예배</span><span class="m-chip">금요기도회</span><span class="m-chip">주일예배 준비</span></div>
+        <span class="m-label">제목</span>
+        <div class="m-field">두려워하지 말라</div>
+        <span class="m-label">본문 말씀</span>
+        <div class="m-field">이사야 41:10</div>
+        <span class="m-label">전하는 방법</span>
+        <div class="m-seg c3"><span>글</span><span class="on">음성 녹음</span><span>유튜브</span></div>
+        <div class="m-card"><div class="wave" data-n="34" data-p="1"></div><div class="m-row"><span class="m-m">녹음 완료</span><span class="m-time">2:48</span></div></div>
+        <div class="m-btn m-push">모든 교인에게 올리기</div>
+      </div></div>
+      <figcaption><b>짧은 설교 등록</b>종류를 고르고 제목과 본문 말씀을 적은 뒤, 글이나 음성 녹음, 유튜브로 올립니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen pa-ui">
+        <div class="m-sb"><span>16:18</span><span>LTE 70%</span></div>
+        <div class="m-h"><small>교회 전체</small><strong>교회 기도 주제</strong></div>
+        <div class="m-card">
+          <span class="m-label">연간</span>
+          <div class="m-row"><span><span class="m-time">2026</span> 말씀으로 새로워지는 교회</span><span class="m-pill pa">지금</span></div>
+          <div class="m-row"><span><span class="m-time">2027</span> 기도로 세우는 다음 세대</span><span class="m-pill">예정</span></div>
+        </div>
+        <div class="m-card">
+          <span class="m-label">월간</span>
+          <div class="m-row"><span><span class="m-time">12월</span> 기다림과 감사의 달</span><span class="m-pill pa">지금</span></div>
+          <div class="m-row"><span><span class="m-time">1월</span> 새해 첫 마음을 드리는 달</span><span class="m-pill">예정</span></div>
+          <div class="m-row"><span><span class="m-time">2월</span> <span class="m-m">아직 없음</span></span><span class="m-btn ghost sm">넣기</span></div>
+        </div>
+        <div class="m-card">
+          <span class="m-label">주간</span>
+          <div class="m-row"><span><span class="m-time">11/30–12/6</span> 치료 중인 성도들의 회복</span><span class="m-pill pa">지금</span></div>
+          <div class="m-row"><span><span class="m-time">12/7–12/13</span> 성탄을 기다리는 이웃들</span><span class="m-pill">예정</span></div>
+        </div>
+        <p class="m-hint">“지금”인 주제만 모든 방의 기도 순서 맨 앞에 연간, 월간, 주간 순으로 들어갑니다.</p>
+        <div class="m-btn m-push">새 주제 올리기</div>
+      </div></div>
+      <figcaption><b>교회 기도 주제</b>연간은 올해와 내년, 월간은 달마다, 주간은 주마다 여러 개를 미리 올려 둡니다. 기간이 되면 저절로 들어가고 지나면 빠집니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen">
+        <div class="m-sb"><span>6:03</span><span>LTE 80%</span></div>
+        <div class="m-row"><strong class="m-t">‹ 매일 묵상</strong><span class="m-pill pa">11/30</span></div>
+        <div class="m-card">
+          <span class="m-m">담임목사 · 이사야 41:10</span>
+          <p class="m-t">두려워하지 말라</p>
+          <div class="m-row"><span class="m-play"></span><div class="wave m-grow" data-n="30" data-p="0.3" style="flex-direction:row"></div></div>
+          <div class="m-row"><span class="m-time">0:52</span><span class="m-time">2:48</span></div>
+        </div>
+        <span class="m-label">이번 주 교회 모임</span>
+        <div class="m-row"><span><span class="m-time">수 19:30</span> 수요예배</span><span class="m-pill">예정</span></div>
+        <div class="m-row"><span><span class="m-time">금 21:00</span> 금요기도회</span><span class="m-pill">예정</span></div>
+        <div class="m-row"><span><span class="m-time">주일 10:20</span> 주일예배 준비</span><span class="m-pill">예정</span></div>
+        <div class="m-tabs"><span class="on">오늘</span><span>기도방</span><span>내 기도</span><span>알림</span></div>
+      </div></div>
+      <figcaption><b>교인이 보는 짧은 설교</b>오늘 화면 맨 위의 묵상을 누르면 듣는 화면이 열리고, 이번 주 교회 모임이 함께 보입니다.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone"><div class="screen night">
+        <div class="m-sb"><span>5:31</span><span>LTE 81%</span></div>
+        <div class="m-row"><strong class="m-t">‹ 새벽기도방</strong><span class="m-pill live">진행 중</span></div>
+        <span class="m-label">기도 순서</span>
+        <div class="m-card hot">
+          <div class="m-row"><span class="m-pill pa">교회 · 연간</span><span class="m-m">지금 낭독 중</span></div>
+          <p class="m-t">말씀으로 새로워지는 교회</p>
+          <div class="wave" data-n="34" data-p="0.5"></div>
+        </div>
+        <div class="m-row"><span class="m-pill pa">교회 · 월간</span><span class="m-grow">기다림과 감사의 달</span></div>
+        <div class="m-row"><span class="m-pill pa">교회 · 주간</span><span class="m-grow">치료 중인 성도들의 회복</span></div>
+        <span class="m-label">이어서 새벽기도방 기도 제목</span>
+        <div class="m-row"><span class="m-time">1</span><span class="m-grow">김○○ 집사님의 수술과 회복</span></div>
+        <div class="m-row"><span class="m-time">2</span><span class="m-grow">다음 세대와 교회학교</span></div>
+        <div class="m-row"><span class="m-time">3</span><span class="m-grow">선교지와 선교사님</span></div>
+        <p class="m-center m-m m-push">교회 기도 주제 3개 다음에 방 기도 제목 3개</p>
+      </div></div>
+      <figcaption><b>기도방의 순서</b>어느 방이든 교회 기도 주제가 먼저 나오고, 그 방의 기도 제목이 뒤를 잇습니다.</figcaption>
+    </figure>
+
+    <div class="box">
+      <h3>교회 전체 규칙</h3>
+      <ul>
+        <li>목사님이 올린 것은 방을 등록하지 않은 교인에게도 보인다</li>
+        <li>교회 기도 주제는 지금 해당하는 연간, 월간, 주간이 차례로 모든 방 맨 앞에 들어간다</li>
+        <li>방장은 교회 기도 주제를 빼거나 순서를 바꿀 수 없다</li>
+        <li>주제는 단위마다 여러 개를 미리 올려 둔다. 연간은 올해와 내년, 월간은 달마다, 주간은 주마다</li>
+        <li>기간이 되면 저절로 들어가고, 지나면 저절로 빠진다</li>
+        <li>설교 종류는 네 가지로 시작하고 목사님이 더할 수 있다</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>기도 한 번의 시간표</h2>
+    <p>새벽기도방 05:30 기도를 예로 든 흐름입니다. 시간과 길이는 예시입니다.</p>
+  </div>
+  <ol class="tl">
+    <li><time>전날</time><i class="dot"></i><div><b>기도 제목이 올라온다</b><span>운영자가 제목 3개와 낭독을 올리고 05:30으로 예약. 사용자 목록에 미리 보인다.</span></div></li>
+    <li><time>05:20</time><i class="dot"></i><div><b>알람</b><span>등록한 사용자에게 “10분 뒤 시작” 알림. 누르면 바로 그 방으로 간다.</span></div></li>
+    <li><time>05:30</time><i class="dot"></i><div><b>방이 열리고 낭독이 시작된다</b><span>교회 기도 주제가 먼저 나오고 방의 기도 제목이 이어진다. 들어온 사람 모두 같은 지점을 듣고, 늦게 들어오면 지금 읽는 곳부터 듣는다.</span></div></li>
+    <li><time>05:40</time><i class="dot"></i><div><b>함께 기도</b><span>낭독이 끝나면 디스코드 통화로 이어서 기도한다. 통화에 들어오지 않은 사람은 “아멘”으로 함께한다.</span></div></li>
+    <li><time>05:55</time><i class="dot"></i><div><b>마침</b><span>운영자가 마치면 방이 닫힌다. 참여 인원이 기록되고, 신청자에게 “14명이 함께 기도했습니다”가 전해진다.</span></div></li>
+    <li><time>이후</time><i class="dot"></i><div><b>다시 듣기</b><span>시간을 놓친 사람도 목록에서 낭독을 다시 듣고 혼자 기도할 수 있다.</span></div></li>
+  </ol>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>기능 목록</h2>
+    <p>1차는 핵심 흐름이 처음부터 끝까지 한 번 도는 데 필요한 것만 담았습니다.</p>
+  </div>
+  <div class="scroll-x">
+    <table>
+      <thead><tr><th>기능</th><th>누가</th><th>단계</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>교회 모임 설정</td><td><span class="tag pa">목사님</span></td><td><span class="tag s2">2차</span></td><td class="dim">매일 묵상, 수요예배, 금요기도회, 주일예배 준비의 요일, 시간, 알림</td></tr>
+        <tr><td>짧은 설교 등록</td><td><span class="tag pa">목사님</span></td><td><span class="tag s2">2차</span></td><td class="dim">종류 선택, 제목과 본문 말씀, 글이나 음성 녹음. 모든 교인에게 게시</td></tr>
+        <tr><td>교회 기도 주제</td><td><span class="tag pa">목사님</span></td><td><span class="tag s2">2차</span></td><td class="dim">주간, 월간, 연간 단위로 기간마다 여러 개를 미리 등록. 지금 해당하는 주제가 모든 방의 기도 순서 맨 앞에 자동으로 들어감</td></tr>
+        <tr><td>기도방 만들기</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">이름, 소개, 초대 코드와 링크</td></tr>
+        <tr><td>공지 사항</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">방장이 글로 등록, 맨 위 고정, 알림 보내기 선택</td></tr>
+        <tr><td>기도 신청함</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">방으로 들어온 신청 모아 보기, 여러 건 고르기</td></tr>
+        <tr><td>기도 제목 작성</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">신청을 묶거나 직접 쓰기, 순서 정하기</td></tr>
+        <tr><td>낭독 녹음</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">브라우저에서 바로 녹음, 미리 듣기, 다시 녹음</td></tr>
+        <tr><td>낭독 TTS</td><td><span class="tag op">운영자</span></td><td><span class="tag s3">3차</span></td><td class="dim">읽을 내용으로 음성 파일 만들기, 목소리 고르기</td></tr>
+        <tr><td>기도 시간 등록</td><td><span class="tag op">운영자</span></td><td><span class="tag s1">1차</span></td><td class="dim">날짜와 시간 한 번 예약. 요일 반복은 2차</td></tr>
+        <tr><td>진행 화면</td><td><span class="tag op">운영자</span></td><td><span class="tag s2">2차</span></td><td class="dim">낭독 넘기기, 잠시 멈춤, 마치기</td></tr>
+        <tr><td>기도방 등록</td><td><span class="tag us">사용자</span></td><td><span class="tag s1">1차</span></td><td class="dim">초대 코드나 이름으로 찾아 등록, 해제</td></tr>
+        <tr><td>내 기도 등록 (글)</td><td><span class="tag us">사용자</span></td><td><span class="tag s1">1차</span></td><td class="dim">글 작성, 이름 가리기, 보낼 방 여러 개 선택</td></tr>
+        <tr><td>내 기도 등록 (유튜브)</td><td><span class="tag us">사용자</span></td><td><span class="tag s3">3차</span></td><td class="dim">영상 주소 붙여 넣기, 고른 방에 바로 게시</td></tr>
+        <tr><td>알람</td><td><span class="tag us">사용자</span></td><td><span class="tag s1">1차</span></td><td class="dim">기도 제목 게시, 시작 전 알림. 방마다 켜고 끄기</td></tr>
+        <tr><td>기도 제목 목록</td><td><span class="tag us">사용자</span></td><td><span class="tag s1">1차</span></td><td class="dim">등록한 방의 기도를 시간 순으로, 골라서 입장</td></tr>
+        <tr><td>낭독 듣기</td><td><span class="tag us">사용자</span></td><td><span class="tag s1">1차</span></td><td class="dim">기도 시간에는 같이 듣기, 이후에는 다시 듣기</td></tr>
+        <tr><td>채팅</td><td>모두</td><td><span class="tag s1">1차</span></td><td class="dim">디스코드 방에서 채팅. 앱 안 채팅은 2차에 검증한 뒤 넣는다. 앱에서는 “아멘” 한 번 누르기</td></tr>
+        <tr><td>음성 통화</td><td>모두</td><td><span class="tag s1">1차</span></td><td class="dim">방마다 넣어 둔 디스코드 방으로 연결. 앱 안 통화는 만들지 않는다</td></tr>
+        <tr><td>내 기도 현황</td><td><span class="tag us">사용자</span></td><td><span class="tag s3">3차</span></td><td class="dim">부탁한 기도의 진행 상태, 함께 기도한 인원</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>데이터 구조</h2>
+    <p>저장해야 하는 것은 열두 가지이고, 하나하나가 구글 스프레드시트의 탭 하나가 됩니다. 음성 파일은 구글 드라이브에 둡니다. 기도 신청 하나가 여러 방으로 가고, 여러 신청이 기도 제목 하나로 묶이는 점이 핵심입니다. 교회 기도 주제는 방에 속하지 않고 모든 기도 시간 맨 앞에 붙습니다.</p>
+  </div>
+  <div class="ents">
+    <div class="ent"><h3>사용자<code>User</code></h3><ul><li>이름</li><li>로그인 정보</li><li>알람 받을 기기</li><li>교회 역할: 목사님 / 교인</li></ul></div>
+    <div class="ent"><h3>기도방<code>Room</code></h3><ul><li>이름, 소개</li><li>초대 코드</li><li>디스코드 초대 주소</li></ul></div>
+    <div class="ent"><h3>방 등록<code>Membership</code></h3><ul><li>누가 어느 방에</li><li>역할: 운영자 / 사용자</li><li>알람 켬, 몇 분 전</li></ul></div>
+    <div class="ent"><h3>기도 신청<code>PrayerRequest</code></h3><ul><li>글 또는 유튜브 주소</li><li>이름 가림 여부</li><li>보낼 방 여러 개</li><li>상태: 접수 / 담김 / 기도함</li></ul></div>
+    <div class="ent"><h3>기도 제목<code>PrayerTopic</code></h3><ul><li>제목, 읽을 내용</li><li>순서</li><li>연결된 신청 여러 건</li></ul></div>
+    <div class="ent"><h3>낭독<code>Reading</code></h3><ul><li>방식: 녹음 / TTS</li><li>음성 파일</li><li>길이</li></ul></div>
+    <div class="ent"><h3>기도 시간<code>PrayerSession</code></h3><ul><li>방, 시작 시각, 반복</li><li>기도 제목 묶음</li><li>상태: 예정 / 진행 / 마침</li><li>참여 인원</li></ul></div>
+    <div class="ent"><h3>채팅<code>Message</code></h3><ul><li>어느 기도 시간에</li><li>보낸 사람, 내용</li><li>보낸 시각</li></ul></div>
+    <div class="ent"><h3>공지 사항<code>Notice</code></h3><ul><li>어느 방에, 누가</li><li>제목, 내용</li><li>고정 여부, 올린 시각</li></ul></div>
+    <div class="ent"><h3>교회 모임<code>Gathering</code></h3><ul><li>종류: 매일 묵상 / 수요예배 / 금요기도회 / 주일예배 준비</li><li>요일, 시간</li><li>알림 시점</li></ul></div>
+    <div class="ent"><h3>짧은 설교<code>Sermon</code></h3><ul><li>종류, 올린 날</li><li>제목, 본문 말씀</li><li>글, 음성 파일 또는 유튜브 주소</li></ul></div>
+    <div class="ent"><h3>교회 기도 주제<code>ChurchTheme</code></h3><ul><li>단위: 주간 / 월간 / 연간</li><li>기간: 2026년, 12월, 11/30–12/6처럼 단위마다 여러 개</li><li>주제, 기도문, 낭독</li></ul></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>만드는 방법</h2>
+    <p>화면은 깃허브 페이지에 올리고, 데이터는 구글 스프레드시트에 둡니다. 서버를 따로 두지 않는 구성이라 알람, 통화, 채팅은 방법이 달라지고, 몇 가지는 만들기 전에 되는지부터 검증해야 합니다.</p>
+  </div>
+  <div class="scroll-x">
+    <table>
+      <thead><tr><th>필요한 것</th><th>추천</th><th>이유와 주의할 점</th></tr></thead>
+      <tbody>
+        <tr><td>화면</td><td>깃허브 페이지에 올리는 웹앱 (PWA)</td><td class="dim">화면 파일만 올리는 곳이라 서버 프로그램은 돌릴 수 없다. 저장소가 공개될 수 있으므로 비밀 값은 화면 코드에 넣지 않는다. 아이폰은 홈 화면에 추가해야 알람이 온다.</td></tr>
+        <tr><td>데이터</td><td>구글 스프레드시트 (비공개)</td><td class="dim">저장 항목 하나가 탭 하나. 기도 신청처럼 민감한 내용이 있어 시트는 공개하지 않고 창구를 통해서만 읽고 쓴다.</td></tr>
+        <tr><td>창구</td><td>구글 앱스 스크립트 웹앱</td><td class="dim">화면과 시트 사이에서 읽기와 쓰기를 대신한다. 누가 무엇을 볼 수 있는지는 여기서 검사한다. 응답 속도와 하루 사용 한도는 확인이 필요하다.</td></tr>
+        <tr><td>알람</td><td>웹 푸시 (FCM), 검증 필요</td><td class="dim">앱스 스크립트의 예약 실행이 시간에 맞춰 보낸다. 실제로 보내지는지, 예약 실행이 몇 분이나 어긋나는지 먼저 확인한다. 어르신이 많으면 카카오 알림톡을 나중에 더한다.</td></tr>
+        <tr><td>낭독 녹음</td><td>브라우저 녹음 → 구글 드라이브에 저장</td><td class="dim">마이크 권한만 받으면 별도 앱 없이 녹음된다. 드라이브 파일을 휴대폰에서 바로 틀 수 있는지 먼저 확인하고, 안 되면 창구가 파일을 내려 준다.</td></tr>
+        <tr><td>낭독 TTS</td><td>보류</td><td class="dim">서버가 없어 음성 파일을 만들어 줄 곳이 없다. 방법을 따로 정한 뒤 3차에 넣는다. 기기 내장 읽기 기능은 휴대폰마다 소리가 달라 쓰지 않는다.</td></tr>
+        <tr><td>같이 듣기</td><td>창구가 알려 주는 시각 기준으로 재생 위치 맞추기</td><td class="dim">각자 휴대폰에서 같은 파일을 같은 지점부터 튼다. 늦게 온 사람도 맞춰 듣는다.</td></tr>
+        <tr><td>채팅</td><td>디스코드 방의 채팅</td><td class="dim">서버가 없어 실시간 연결을 쓰지 못한다. 앱 안 채팅은 몇 초마다 새 글을 가져오는 방식이 버티는지 검증한 뒤 넣는다. “아멘”은 메시지가 아니라 숫자로 센다.</td></tr>
+        <tr><td>음성 통화</td><td>디스코드 방으로 연결</td><td class="dim">앱 안 통화는 소리를 이어 줄 서버가 필요해 이 구성으로는 만들 수 없다. 방마다 디스코드 초대 주소를 넣어 둔다.</td></tr>
+        <tr><td>유튜브 영상</td><td>주소를 받아 방 안에서 재생</td><td class="dim">영상은 유튜브에 있고 앱은 주소만 저장한다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>정해야 할 것</h2>
+    <p>요청만으로는 한 가지로 정해지지 않은 부분입니다. 각각 추천안으로 화면을 그려 두었고, 답이 다르면 해당 화면만 바꾸면 됩니다.</p>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>통화와 채팅은 디스코드로</h3>
+      <p>깃허브 페이지와 구글 스프레드시트만으로는 통화를 이어 줄 서버가 없어 앱 안 통화를 만들 수 없습니다. 그래서 처음 말씀하신 대로 디스코드를 씁니다. 모두 디스코드 계정과 앱이 필요하고, 낭독을 듣는 화면과 통화가 서로 다른 앱으로 갈리는 단점은 남습니다.</p>
+      <p class="pick"><b>추천</b> 방마다 디스코드 초대 주소를 넣고, 기도방 화면의 버튼으로 엽니다. 앱 안 채팅은 2차에 검증한 뒤 넣을지 정합니다.</p>
+    </div>
+    <div class="box">
+      <h3>유튜브 영상 기도는 어떻게 올라가나</h3>
+      <p>“영상으로 고르면 실시간으로 올라간다”를 운영자 정리 없이 고른 방에 바로 게시되는 것으로 읽었습니다. 유튜브 생방송을 방에서 같이 보는 뜻이라면 기도방 화면에 영상 자리가 필요합니다.</p>
+      <p class="pick"><b>추천</b> 바로 게시하되, 운영자가 내릴 수 있게 합니다.</p>
+    </div>
+    <div class="box">
+      <h3>기도 신청자의 이름을 누가 볼 수 있나</h3>
+      <p>기도 제목에는 건강, 가정 같은 민감한 내용이 담깁니다.</p>
+      <p class="pick"><b>추천</b> 신청자가 가릴지 고르고, 가린 이름은 운영자에게도 보이지 않게 합니다. 낭독에 실명을 넣을지는 운영자가 글을 다듬으며 정합니다.</p>
+    </div>
+    <div class="box">
+      <h3>가입과 로그인</h3>
+      <p>교회 안에서 쓰는 앱이라 가입이 번거로우면 쓰지 않습니다.</p>
+      <p class="pick"><b>추천</b> 1차는 초대 링크로 들어와 이름만 입력. 기기를 바꿔도 이어 쓰려면 3차에 카카오 로그인을 붙입니다.</p>
+    </div>
+    <div class="box">
+      <h3>누가 운영자가 되나</h3>
+      <p>누구나 방을 만들 수 있게 할지, 교회가 지정한 사람만 만들지에 따라 첫 화면이 달라집니다.</p>
+      <p class="pick"><b>추천</b> 1차는 누구나 방을 만들고, 만든 사람이 그 방의 운영자가 됩니다.</p>
+    </div>
+    <div class="box">
+      <h3>낭독은 꼭 같은 시간에 같이 들어야 하나</h3>
+      <p>같이 듣기는 “함께”라는 느낌이 크지만 만들기가 더 어렵습니다.</p>
+      <p class="pick"><b>추천</b> 기도 시간에는 같이 듣고, 끝난 뒤에는 각자 다시 듣습니다.</p>
+    </div>
+    <div class="box">
+      <h3>교회 모임은 들어가서 함께 기도하는 곳인가</h3>
+      <p>매일 묵상, 수요예배, 금요기도회, 주일예배 준비를 “예배를 위한 준비 기도 모임”으로 읽었습니다. 일정과 설교만 보여 줄 수도 있고, 기도방처럼 시간에 맞춰 들어가 함께 기도하게 할 수도 있습니다.</p>
+      <p class="pick"><b>추천</b> 교회 전체 기도방으로 엽니다. 짧은 설교를 먼저 듣고 이어서 함께 기도하며, 기도방 화면을 그대로 씁니다.</p>
+    </div>
+    <div class="box">
+      <h3>교회 기도 주제가 주간, 월간, 연간 모두 있을 때</h3>
+      <p>셋을 다 넣으면 방마다 기도 시작이 그만큼 길어집니다.</p>
+      <p class="pick"><b>추천</b> 지금 해당하는 주제를 연간, 월간, 주간 순으로 모두 넣되 각각 1분 안쪽으로 짧게 씁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h">
+    <h2>만드는 순서</h2>
+    <p>단계마다 실제로 기도 한 번을 끝까지 드릴 수 있는 상태로 끊었습니다.</p>
+  </div>
+  <div class="grid3">
+    <div class="box">
+      <h3><span class="tag s1">1차</span> 핵심 흐름 한 바퀴</h3>
+      <ul>
+        <li>방 만들기와 등록</li>
+        <li>방장 공지 사항</li>
+        <li>글로 기도 신청, 방 선택</li>
+        <li>신청함, 기도 제목 작성</li>
+        <li>낭독 녹음, 시간 등록</li>
+        <li>알람, 목록, 낭독 듣기</li>
+        <li>디스코드 연결 (통화, 채팅)과 “아멘”</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3><span class="tag s2">2차</span> 교회 전체와 목소리</h3>
+      <ul>
+        <li>목사님 역할, 교회 모임 설정</li>
+        <li>짧은 설교 등록</li>
+        <li>교회 기도 주제 (순서 맨 앞)</li>
+        <li>요일 반복 일정</li>
+        <li>앱 안 채팅 (검증 후)</li>
+        <li>운영자 진행 화면</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3><span class="tag s3">3차</span> 영상과 이어 가기</h3>
+      <ul>
+        <li>TTS 낭독</li>
+        <li>유튜브 영상 기도</li>
+        <li>카카오 로그인</li>
+        <li>내 기도 현황</li>
+        <li>응답받은 기도 나누기</li>
+        <li>카카오 알림톡</li>
+        <li>방별 참여 기록</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<p class="foot">함께 기도해요 · 웹앱 기획서 v0.5 · project-church / c001</p>
+
+</div>
+
+<script>
+document.querySelectorAll('.wave').forEach(function (w) {
+  var n = +w.dataset.n || 32, p = +w.dataset.p || 0, h = '';
+  for (var i = 0; i < n; i++) {
+    var v = Math.abs(Math.sin(i * 1.7) + Math.sin(i * 0.6 + 1) * 0.8) / 1.8;
+    h += '<i style="height:' + Math.round(18 + v * 82) + '%"' + (i / n < p ? ' class="pl"' : '') + '></i>';
+  }
+  w.innerHTML = h;
+});
+</script>

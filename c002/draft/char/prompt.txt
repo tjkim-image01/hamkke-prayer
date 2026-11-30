@@ -1,0 +1,15 @@
+Create a 2D anime-style character sprite sheet for lip-sync animation.
+
+LAYOUT: one portrait image divided into a strict grid of 2 columns x 3 rows = 6 equal cells. No borders, no grid lines, no gaps, no labels, no text, no numbers. Flat pure white background (#FFFFFF) in every cell.
+
+CHARACTER (identical in all 6 cells: same pose, same framing, same size, same position inside the cell, same lighting, same line weight, like consecutive frames of an animation): a warm, charismatic Korean pastor in his 30s, front-facing bust shot (head and shoulders, perfectly centered, head about 55% of the cell height), looking straight at the viewer. Short neat dark hair with soft highlights, round thin-framed glasses, gentle confident eyes, dark charcoal jacket with a simple coral-orange stole over both shoulders and a white collar. Modern high-quality Japanese anime key-visual style: clean confident line art, cel shading with soft gradient highlights, vivid but tasteful colors, subtle rim light. No background objects, no shadows on the background.
+
+ONLY THE MOUTH CHANGES between cells. Eyes are open and identical in every cell.
+Row 1, left: mouth closed, gentle smile.
+Row 1, right: mouth slightly open, a small relaxed opening.
+Row 2, left: mouth open medium, saying "ah", upper teeth slightly visible.
+Row 2, right: mouth wide open, a big "AH", teeth and tongue visible.
+Row 3, left: lips rounded into a small "O" shape.
+Row 3, right: mouth stretched wide saying "ee", teeth together and visible.
+
+Keep the head and shoulders pixel-consistent across all six cells.

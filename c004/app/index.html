@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F4EF">
+<title>함께 기도해요</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%232C5A4C%27/%3E%3Cpath d=%27M32 47s-14-8.600-14-19.200A7.800 7.800 0 0 1 32 23a7.800 7.800 0 0 1 14 4.800C46 38.400 32 47 32 47z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound@master/nanumsquareround.min.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- 화면(위 띠 · 내용 · 아래 메뉴)은 js 가 view 안에 올린다. 알람 띠, 물어보는 창, 알림말은 그 위에 뜬다 -->
+  <div class="view" id="view"><p class="loading">불러오는 중</p></div>
+  <div id="banners"></div>
+  <noscript><p style="position:absolute;inset:auto 0 50% 0;text-align:center;padding:0 20px">이 앱은 자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/toon.js"></script>
+<script src="js/store-local.js"></script>
+<script src="js/store-remote.js" onerror="this.remove()"></script>
+<script src="js/store.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views-user.js"></script>
+<script src="js/rtc.js" onerror="this.remove()"></script>
+<script src="js/views-live.js"></script>
+<script src="js/views-host.js"></script>
+<script src="js/views-pastor.js"></script>
+<script src="js/views-guide.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
