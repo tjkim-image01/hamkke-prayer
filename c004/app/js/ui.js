@@ -353,7 +353,7 @@
         guideNow = o.guide || null; guideHooks = o.hooks || null; sayEl = sayBtn();
         var titleEl = h('h1', { class: o.back ? 'ptitle' : null }, o.title || '');
         var scroll = o.bare ? null : h('div', { class: 'scroll' + (same ? '' : ' fade') }, o.back && o.title ? titleEl : null, o.body);
-        var bar = h('header', { class: 'bar' }, o.back ? h('a', { class: 'back', href: o.back.href }, icon('back'), o.back.label || '뒤로') : titleEl, sayEl);
+        var bar = h('header', { class: 'bar' }, o.back ? h('a', { class: 'back', href: o.back.href }, icon('back'), h('span', null, o.back.label || '뒤로')) : titleEl, sayEl);
         clear(view);
         view.appendChild(h('div', { class: 'screen' }, bar, o.bare ? o.body : scroll));
         if (o.tab) view.appendChild(tabsNav(o.tab));

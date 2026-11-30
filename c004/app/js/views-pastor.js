@@ -117,7 +117,7 @@
         ev.preventDefault(); btn.disabled = true;
         Store.saveTheme({ id: t ? t.id : undefined, unit: unit, periodKey: key, title: title.value, body: body.value, reading: reading }).then(function () { U.toast(label + ' 주제를 올렸습니다'); A.go('/church/themes'); }, function (e) { btn.disabled = false; U.oops(e); });
       }
-      ctx.page({ back: { href: '#/church/themes', label: '교회 기도 주제' }, title: t ? '주제 고치기' : '주제 넣기',
+      ctx.page({ back: { href: '#/church/themes', label: '주제 목록' }, title: t ? '주제 고치기' : '주제 넣기',
         guide: U.UNIT_NAME[unit] + ' 기도 주제를 ' + (t ? '고치는' : '넣는') + ' 화면입니다. 기간은 ' + label + '입니다. 주제와 함께 읽을 기도문을 적고, 원하면 낭독을 녹음한 뒤, 초록색 단추를 눌러 올리세요. ' + (isNow ? '올리면 지금부터 모든 방의 기도 순서 맨 앞에 들어갑니다.' : '기간이 되면 모든 방의 기도 순서 맨 앞에 저절로 들어갑니다.'),
         body: h('form', { class: 'fields', onsubmit: submit },
           h('p', { class: 'lead' }, U.UNIT_NAME[unit] + ' 주제 · ' + label, h('small', null, isNow ? '올리면 지금부터 모든 방의 기도 순서 맨 앞에 들어갑니다.' : '기간이 되면 모든 방의 기도 순서 맨 앞에 저절로 들어갑니다.')),

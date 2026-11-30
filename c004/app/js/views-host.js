@@ -177,7 +177,7 @@
         body.appendChild(form);
         setTimeout(function () { try { title.focus(); form.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 50);
       } else {
-        body.appendChild(h('div', { class: 'two' }, h('button', { type: 'button', class: 'btn tonal sm', onclick: function () { editing = { idx: -1, title: '', body: '', requestIds: [] }; draw(); } }, '기도 제목 직접 쓰기'), h('a', { class: 'btn line sm', href: '#/room/' + room.id + '/inbox' }, '신청함에서 고르기')));
+        body.appendChild(h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn tonal sm', onclick: function () { editing = { idx: -1, title: '', body: '', requestIds: [] }; draw(); } }, '기도 제목 직접 쓰기'), h('a', { class: 'btn line sm', href: '#/room/' + room.id + '/inbox' }, '신청함에서 고르기')));
         body.appendChild(h('button', { type: 'button', class: 'btn', onclick: function () { goStep(2); } }, '다음: 낭독 올리기'));
       }
     }

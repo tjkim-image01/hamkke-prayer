@@ -48,7 +48,9 @@ ul,ol{list-style:none}
 .say svg{width:1.2rem;height:1.2rem}
 .say.on{background:var(--acc);color:var(--on-acc)}
 .back{display:inline-flex;align-items:center;gap:.2rem;min-height:2.6rem;padding:.35rem .9rem .35rem .5rem;border-radius:999px;background:var(--surface);border:2px solid var(--line);font-size:.9rem;font-weight:700;white-space:nowrap;flex:none}
-.back svg{width:1.2rem;height:1.2rem}
+.back svg{width:1.2rem;height:1.2rem;flex:none}
+a.back{flex:0 1 auto;min-width:0}
+a.back span{overflow:hidden;text-overflow:ellipsis}
 .back.plain{padding-left:.9rem}
 
 /* 아래 메뉴 */
