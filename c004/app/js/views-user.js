@@ -394,7 +394,7 @@
       C.test(u).then(function (r) {
         if (!s.open()) return; btn.disabled = false;
         if (r && r.note) { serverNote.textContent = '시트가 보낸 답: ' + r.note; serverNote.hidden = false; }
-        if (!r || r.ready === false) { btn.textContent = '다시 확인하기'; msg.textContent = '주소는 맞지만 시트 준비(setup)가 아직 끝나지 않았습니다. 설치 안내대로 setup 을 한 번 실행한 뒤 다시 확인해 주세요.'; return; }
+        if (!r || r.ready === false) { btn.textContent = '다시 확인하기'; msg.textContent = '주소는 맞지만 시트 준비(setup)가 아직 끝나지 않았습니다. 설치 안내의 4번대로 setup 을 한 번 실행한 뒤 다시 확인해 주세요.'; return; }
         checked = u; okMsg.textContent = '연결됐습니다. 함께 기도해요 창구가 맞습니다. 아래 단추를 누르면 이 주소로 저장하고 화면을 새로 엽니다.'; btn.textContent = '이 주소로 저장하기';
       }, function (e) { if (!s.open()) return; btn.disabled = false; btn.textContent = '연결 확인하기'; msg.textContent = '연결하지 못했습니다. ' + ((e && e.message) || '주소를 다시 확인해 주세요'); });
     }
@@ -402,8 +402,10 @@
       h('p', { class: 'note' }, '기도방, 기도 제목, 녹음을 교회의 구글 스프레드시트에 쌓아, 여러 사람이 같이 쓰게 합니다. 교회에서 한 분만 해 두면 됩니다.'),
       h('ol', { class: 'howto' },
         h('li', null, '교회 구글 계정으로 빈 스프레드시트를 만듭니다.'),
-        h('li', null, '설치 안내대로 코드를 붙여 넣고 웹 앱으로 내보냅니다.'),
+        h('li', null, '코드를 붙여 넣고 웹 앱으로 내보냅니다.'),
         h('li', null, '받은 주소를 아래 칸에 붙여 넣고 연결을 확인합니다.')),
+      // 처음 하는 사람은 위 세 줄만으로는 할 수 없다. 걸음마다 풀어 쓴 안내와 붙여 넣을 코드가 설치 안내 화면에 있다
+      h('a', { class: 'btn tonal', href: '#/setup', onclick: function () { s.close(); } }, '처음이라면: 설치 안내 자세히 보기'),
       built ? h('p', { class: 'note box' }, mine ? '이 기기에서 넣은 주소를 쓰고 있습니다. 앱에는 교회 주소가 따로 들어 있어, 연결을 끊으면 그 주소로 돌아갑니다.' : '앱에 교회 주소가 들어 있어 따로 넣지 않아도 됩니다. 아래 칸에 다른 주소를 넣으면 이 기기에서만 그 주소를 씁니다.') : null,
       built && !mine ? h('p', { class: 'note', style: 'overflow-wrap:anywhere' }, '앱에 들어 있는 주소: ' + built) : null,
       U.field(built && !mine ? '이 기기에서만 쓸 다른 주소' : '연결 주소', input), msg, okMsg, serverNote,
@@ -493,6 +495,7 @@
           U.group(pastorRows),
           U.sec('자료 저장'),
           U.group(
+            U.row({ href: '#/setup', title: '구글 시트 설치 안내', sub: '처음부터 끝까지 걸음마다 · 붙여 넣을 코드 복사' }),
             U.row({ onclick: function () { openSheetSetup(); }, title: '구글 시트 연결', sub: connected ? (C.fromDevice ? '이 기기에서 넣은 주소로 교회 구글 시트에 저장합니다' : '앱에 들어 있는 주소로 교회 구글 시트에 저장합니다') : '지금은 이 기기 안에만 저장합니다', val: connected ? '연결됨' : '연결 안 됨', dim: !connected }),
             typeof Store._reset === 'function' ? U.row({ title: '예시 데이터로 되돌리기', sub: '이 기기에 저장한 것을 지우고 처음 예시로 돌아갑니다', onclick: function () {
               U.ask('예시 데이터로 되돌릴까요?', '되돌리기', true, '이 기기에 저장한 방, 기도, 녹음을 모두 지우고 처음의 예시로 되돌립니다. 이름은 그대로 둡니다.').then(function (ok) {
