@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함께 기도해요 · c004 기획서</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face{font-family:"Maru Buri";font-weight:400;font-display:swap;src:url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format("woff2")}
+@font-face{font-family:"Maru Buri";font-weight:700 900;font-display:swap;src:url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format("woff2")}
+:root{
+  --bg:#F6F4EF; --surface:#FFFFFF; --ink:#16191D; --sub:#474C54; --line:#D8D3C7;
+  --acc:#2C5A4C; --acc-deep:#1F4438; --acc-soft:#E0EBE5; --warn:#A8431F; --warn-soft:#F6E7DF; --mute:#EDEAE2;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --read:"Maru Buri","Noto Serif KR","AppleMyungjo",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--acc-deep);text-underline-offset:.2em}
+.wrap{width:min(100% - 40px,1040px);margin:0 auto}
+header.top{padding:56px 0 36px;border-bottom:2px solid var(--line)}
+.over{font-size:14px;font-weight:700;color:var(--acc-deep);letter-spacing:.02em}
+h1{font-family:var(--read);font-size:clamp(34px,5vw,54px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:8px 0 14px}
+.lede{font-size:clamp(18px,2vw,21px);line-height:1.6;max-width:36em;color:#2A2E34}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;background:var(--surface);border:2px solid var(--line);text-decoration:none;color:var(--ink)}
+.pill.go{background:var(--acc);border-color:var(--acc);color:#fff}
+section{padding:44px 0 8px}
+h2{font-family:var(--read);font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.3;margin-bottom:6px}
+h2 + .sub{color:var(--sub);margin-bottom:20px;max-width:44em}
+h3{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.4}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card p{font-size:16px;color:#2A2E34}
+.card ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:16px}
+.card li{position:relative;padding-left:16px}
+.card li::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.tag{align-self:flex-start;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc-deep)}
+
+/* 화면 갈무리 */
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px 18px;margin-top:8px}
+figure{display:flex;flex-direction:column;gap:10px;min-width:0}
+figure img{width:100%;height:auto;border-radius:22px;border:2px solid var(--line);background:var(--surface);display:block}
+figcaption b{display:block;font-size:17px;font-weight:800}
+figcaption span{display:block;font-size:15px;color:var(--sub);line-height:1.55}
+
+/* 흐름 */
+.flow{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;list-style:none}
+.flow li{counter-increment:s;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:16px 16px 16px 58px;position:relative;font-size:16px;line-height:1.55}
+.flow li::before{content:counter(s);position:absolute;left:14px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center}
+.flow b{display:block;font-size:17px}
+.flow small{display:block;font-size:13px;font-weight:700;color:var(--acc-deep);margin-top:4px}
+
+/* 표 */
+.tablebox{overflow-x:auto;background:var(--surface);border:2px solid var(--line);border-radius:20px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:16px}
+th,td{text-align:left;padding:12px 16px;vertical-align:top;border-top:2px solid var(--line)}
+thead th{border-top:0;font-size:14px;color:var(--sub);font-weight:800;background:#FBFAF7}
+td:first-child{font-weight:700;white-space:nowrap}
+.st{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--acc-soft);color:var(--acc-deep)}
+.st.chk{background:var(--warn-soft);color:var(--warn)}
+.st.no{background:var(--mute);color:var(--sub)}
+
+/* 구조 그림 */
+.arch{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.box{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.box b{font-size:17px}
+.box span{font-size:14.5px;color:var(--sub);line-height:1.5}
+.box.me{border-color:var(--acc)}
+.arrow{align-self:center;font-size:13px;font-weight:800;color:var(--acc-deep);text-align:center;line-height:1.35;white-space:nowrap}
+.arrow i{display:block;font-style:normal;font-size:22px;line-height:1}
+.p2p{margin-top:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+@media (max-width:760px){.arch,.p2p{grid-template-columns:1fr}.arrow{padding:2px 0}.arrow i{transform:rotate(90deg);display:inline-block}}
+.note{font-size:15px;color:var(--sub);margin-top:12px;max-width:48em}
+footer{padding:36px 0 60px;color:var(--sub);font-size:14px;border-top:2px solid var(--line);margin-top:44px}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <p class="over">함께 기도해요 · c004 기획서 · 2026년 11월 30일 기준</p>
+  <h1>정해진 시간에,<br>같은 기도 제목으로 함께 기도합니다</h1>
+  <p class="lede">교회 기도방에 모인 사람들이 기도 제목을 한 장씩 같이 보며 기도하는 웹앱입니다. 어르신이 혼자서도 쓸 수 있도록 글씨와 단추를 크게 하고, 화면을 소리로 설명해 줍니다.</p>
+  <div class="meta">
+    <a class="pill go" href="app/">앱 열기</a>
+    <a class="pill" href="draft/초안.html">디자인 초안</a>
+    <a class="pill" href="https://github.com/tjkim-image01/hamkke-prayer">저장소</a>
+    <span class="pill">구글 시트 연결됨</span>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<section>
+  <h2>한눈에</h2>
+  <p class="sub">무엇을 만들었고, 어디에 놓여 있는지입니다.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">누구를 위해</span><h3>교회의 기도 모임과 교인</h3><p>새벽기도, 구역 기도, 중보 모임처럼 정해진 시간에 모이는 방. 휴대폰이 익숙하지 않은 어르신도 포함합니다.</p></div>
+    <div class="card"><span class="tag">무엇을</span><h3>오늘 기도에 들어가 함께 기도</h3><p>홈에는 오늘 기도만 나옵니다. 들어가면 기도 제목이 한 장씩 넘어가고, 채팅과 방장의 목소리로 함께합니다.</p></div>
+    <div class="card"><span class="tag">어디에</span><h3>서버 없이</h3><p>화면은 깃허브 페이지, 자료는 교회 구글 스프레드시트와 드라이브에 둡니다. 따로 빌리거나 켜 두는 서버가 없습니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>디자인 원칙</h2>
+  <p class="sub">앞선 판(c001, c002)은 화려했지만 어수선하다는 평가를 받았습니다. c004는 아래 원칙으로 다시 만들었습니다.</p>
+  <div class="grid g3">
+    <div class="card"><h3>밝고 조용하게</h3><p>따뜻한 흰 바탕, 짙은 글씨, 강조색은 녹색 하나. 불꽃이나 날아다니는 연출은 없습니다.</p></div>
+    <div class="card"><h3>크게, 글로</h3><p>글씨 크기 세 단계, 누르는 곳은 모두 큼직하게. 그림만 있는 단추는 없고 모든 단추에 글이 붙습니다.</p></div>
+    <div class="card"><h3>한 화면에 한 가지</h3><p>홈은 "오늘 기도"만. 방장과 목사님의 기능은 설정 안으로 모았습니다.</p></div>
+    <div class="card"><h3>소리로 안내</h3><p>화면마다 "안내 듣기"가 그 화면에서 무엇을 하면 되는지 읽어 줍니다. 녹음이 없는 기도 제목도 읽어 줍니다.</p></div>
+    <div class="card"><h3>보통 앱의 모양</h3><p>위에 화면 이름, 가운데 목록, 아래에 메뉴 넷(홈 · 말씀 · 내 기도 · 설정).</p></div>
+    <div class="card"><h3>시간은 말로</h3><p>"05:30"이 아니라 "오전 5시 30분"으로 적습니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>쓰는 사람 셋</h2>
+  <p class="sub">가입이나 로그인은 없습니다. 처음 열 때 이름만 넣습니다.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">교인</span><ul>
+      <li>기도방 등록 (초대 코드 또는 누구나)</li><li>기도 부탁하기 (글, 유튜브 영상, 이름 가리기)</li><li>오늘 기도에 들어가 함께 기도</li><li>채팅, 방장 음성 듣기</li><li>내 기도가 어디까지 갔는지 보기</li><li>말씀 듣기</li></ul></div>
+    <div class="card"><span class="tag">방장</span><ul>
+      <li>기도방 만들기, 공지 쓰기</li><li>들어온 신청을 골라 기도 제목으로 묶기</li><li>낭독 녹음 올리기, 기도 시간 정하기</li><li>기도 시작 · 이전 · 멈춤 · 다음 · 마치기</li><li>자기 목소리를 모두에게 바로 들려주기</li></ul></div>
+    <div class="card"><span class="tag">목사님</span><ul>
+      <li>교회 코드로 기능 켜기</li><li>짧은 설교 올리기 (글, 음성, 유튜브)</li><li>연간 · 월간 · 주간 교회 기도 주제 (모든 방의 맨 앞에 들어감)</li><li>교회 모임의 요일, 시간, 알림</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>화면</h2>
+  <p class="sub">지금 앱의 실제 화면입니다(예시 자료).</p>
+  <div class="shots">
+    <figure><img src="docs/home.jpg" alt="홈 화면. 오늘 기도 카드와 기도하러 들어가기 단추" loading="lazy"><figcaption><b>홈 · 오늘 기도</b><span>오늘 내 방의 기도만 번호 카드로. 곧 시작하는 기도에는 초록 단추가 붙습니다.</span></figcaption></figure>
+    <figure><img src="docs/pray.jpg" alt="기도 시간 화면. 기도 제목이 크게 보이고 아래에 단추 두 줄" loading="lazy"><figcaption><b>기도 시간</b><span>기도 제목이 화면 대부분을 씁니다. 아래에는 이전 · 멈춤 · 다음과 채팅하기 · 음성 보내기 · 기도 마치기.</span></figcaption></figure>
+    <figure><img src="docs/chat.jpg" alt="채팅 창. 글 목록과 바로 보내기 단추" loading="lazy"><figcaption><b>채팅</b><span>아래에서 올라오는 창. "아멘", "함께 기도합니다"는 한 번 눌러 보냅니다.</span></figcaption></figure>
+    <figure><img src="docs/word.jpg" alt="말씀 화면. 설교 캐릭터와 말씀 듣기 단추" loading="lazy"><figcaption><b>말씀</b><span>음성 설교를 틀면 캐릭터의 입이 목소리에 맞춰 움직이고, 읽는 줄이 진해집니다.</span></figcaption></figure>
+    <figure><img src="docs/mine.jpg" alt="내 기도 화면. 부탁한 기도의 진행 단계" loading="lazy"><figcaption><b>내 기도</b><span>부탁한 기도가 접수 → 기도 제목에 담김 → 함께 기도로 가는 것을 방마다 보여 줍니다.</span></figcaption></figure>
+    <figure><img src="docs/settings.jpg" alt="설정 화면. 글씨 크기, 글씨 모양, 음성 안내" loading="lazy"><figcaption><b>설정</b><span>글씨 크기와 모양, 음성 안내. 아래로 기도방 등록, 방장 · 목사님 기능, 구글 시트 연결.</span></figcaption></figure>
+    <figure><img src="docs/setup.jpg" alt="구글 시트 설치 안내 화면" loading="lazy"><figcaption><b>구글 시트 설치 안내</b><span>스프레드시트 만들기부터 주소 넣기까지 아홉 걸음. 붙여 넣을 코드를 단추로 복사합니다.</span></figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>기도 한 번이 흘러가는 길</h2>
+  <p class="sub">부탁에서 "함께 기도했습니다"까지.</p>
+  <ol class="flow">
+    <li><b>기도 부탁</b>교인이 글이나 유튜브 영상으로 방에 부탁합니다.<small>교인 · 내 기도</small></li>
+    <li><b>기도 제목으로 묶기</b>방장이 신청함에서 골라 읽을 글로 다듬습니다.<small>방장 · 신청함</small></li>
+    <li><b>낭독과 시간</b>낭독을 녹음하고 기도할 날과 시간을 올립니다.<small>방장 · 기도 시간 만들기</small></li>
+    <li><b>알림</b>시간이 다가오면 화면 위에 띠가 뜨고, 음성 안내가 켜져 있으면 읽어 줍니다.<small>앱이 열려 있는 동안</small></li>
+    <li><b>함께 기도</b>교회 기도 주제가 먼저, 방의 기도 제목이 이어집니다. 채팅과 방장의 목소리로 함께합니다.<small>모두 · 기도 시간</small></li>
+    <li><b>마침</b>방장이 마치면 부탁한 사람의 내 기도에 "몇 명이 함께 기도했습니다"가 뜹니다.<small>교인 · 내 기도</small></li>
+  </ol>
+</section>
+
+<section>
+  <h2>기능과 지금 상태</h2>
+  <p class="sub">"확인함"은 직접 눌러서 본 것, "확인 필요"는 만들었지만 실제 조건에서 아직 못 본 것입니다.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>기능</th><th>내용</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td>홈 · 오늘 기도</td><td>오늘 내 방의 기도만. 마치면 "오늘 마친 기도"로 내려감</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>기도 시간 (방장)</td><td>기도 시작, 이전 · 멈춤 · 다음, 기도 마치기. 방장이 넘기면 모두의 화면이 같이 움직임</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>기도 시간 (교인)</td><td>이전 · 다음은 자기 화면만. 방장이 넘기면 그 자리로 돌아옴</td><td><span class="st chk">확인 필요</span></td></tr>
+      <tr><td>채팅</td><td>방마다 하나. 창이 열린 동안 3초마다 새 글. 바로 보내기 단추</td><td><span class="st chk">여러 기기 사이 확인 필요</span></td></tr>
+      <tr><td>방장 음성</td><td>방장의 목소리를 교인에게 바로. 기기끼리 직접 연결(WebRTC)</td><td><span class="st chk">다른 기기 · 통신망 확인 필요</span></td></tr>
+      <tr><td>음성 안내</td><td>화면마다 "안내 듣기", 화면이 바뀌면 저절로 읽기, 녹음 없는 기도 제목 읽기</td><td><span class="st chk">실제 소리 확인 필요</span></td></tr>
+      <tr><td>말씀</td><td>음성 설교에 맞춰 캐릭터 입이 움직임. 글 설교는 읽어 주기, 유튜브는 새 창</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>기도 부탁 · 내 기도</td><td>글 또는 유튜브, 이름 가리기, 방마다 진행 단계</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>방장 기능</td><td>방 만들기, 공지, 신청함, 기도 시간 만들기 세 걸음(제목 · 낭독 · 시간)</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>낭독 녹음 같이 듣기</td><td>녹음한 낭독을 모두가 같은 자리에서 듣기</td><td><span class="st chk">확인 필요</span></td></tr>
+      <tr><td>목사님 기능</td><td>설교, 교회 기도 주제(연 · 월 · 주, 기간마다 여러 개), 교회 모임</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>글씨 크기 · 모양</td><td>크기 세 단계, 모양 셋(부리 · 둥근 · 고딕)</td><td><span class="st ok">확인함</span></td></tr>
+      <tr><td>구글 시트 연결</td><td>설정에서 주소를 넣거나 앱에 넣어 배포. 앱 안에 설치 안내와 코드 복사</td><td><span class="st ok">연결됨</span></td></tr>
+      <tr><td>알람</td><td>앱이 열려 있는 동안 화면 위 띠와 브라우저 알림</td><td><span class="st ok">띠는 확인함</span></td></tr>
+      <tr><td>닫혀 있을 때의 알람</td><td>앱을 닫았을 때 오는 휴대폰 알람</td><td><span class="st no">없음</span></td></tr>
+      <tr><td>교회 입장 코드</td><td>코드를 아는 사람만 앱을 쓰게 하기</td><td><span class="st no">없음 (제안)</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>구조</h2>
+  <p class="sub">따로 운영하는 서버가 없습니다. 구글 쪽 코드는 교회 구글 계정 아래에서 돕니다.</p>
+  <div class="arch">
+    <div class="box me"><b>화면</b><span>깃허브 페이지에 올린 정적 파일. 주소만 알면 브라우저로 엽니다.</span></div>
+    <div class="arrow"><i>⇄</i>요청 하나에<br>2초쯤</div>
+    <div class="box"><b>구글 쪽 코드</b><span>Apps Script 웹 앱. 권한을 살피고 자료를 읽고 씁니다. 채팅과 연결 신호도 여기를 거칩니다.</span></div>
+    <div class="arrow"><i>⇄</i></div>
+    <div class="box"><b>구글 스프레드시트 · 드라이브</b><span>탭 14개에 방, 기도, 기도 시간, 설교, 채팅. 음성 파일은 드라이브 폴더.</span></div>
+  </div>
+  <div class="p2p">
+    <div class="box me"><b>방장의 기기</b><span>마이크를 켜고 듣는 사람마다 연결을 하나씩 맺습니다.</span></div>
+    <div class="arrow"><i>→</i>목소리는 직접<br>(WebRTC)</div>
+    <div class="box me"><b>교인의 기기</b><span>"방장 음성 듣기"를 누르면 연결됩니다. 소리는 구글을 지나가지 않습니다.</span></div>
+  </div>
+  <p class="note">구글 쪽이 느려서(요청 하나에 2초쯤) 앱은 한 번 읽은 자료를 잠깐 기억해 둡니다. 이미 본 화면은 바로 뜨고, 다른 사람이 바꾼 것은 최대 15초쯤 늦게 보일 수 있습니다. 기도 시간 진행과 채팅은 기억하지 않고 매번 받습니다.</p>
+</section>
+
+<section>
+  <h2>알아 둘 한계</h2>
+  <div class="grid g2">
+    <div class="card"><h3>누구나 들어올 수 있습니다</h3><p>로그인이 없어서 앱 주소를 아는 사람은 누구나 이름을 넣고 쓸 수 있습니다. "누구나" 방은 바로 등록됩니다. 교인만 보게 하려면 방을 초대 코드로 만들거나, 교회 입장 코드를 더해야 합니다.</p></div>
+    <div class="card"><h3>방장 음성은 통신망을 탑니다</h3><p>집 와이파이끼리는 대부분 되지만, 회사 · 학교 망이나 휴대폰 데이터끼리는 직접 연결이 막힐 수 있습니다. 그런 경우가 많으면 중계 서버가 필요합니다.</p></div>
+    <div class="card"><h3>알람은 앱이 열려 있을 때만</h3><p>앱을 닫아 둔 휴대폰에는 알람이 가지 않습니다. 방법을 먼저 검증해야 합니다.</p></div>
+    <div class="card"><h3>저장은 2초쯤 걸립니다</h3><p>방 만들기, 기도 부탁하기처럼 저장하는 순간은 구글 쪽 속도 때문에 2초쯤 기다립니다.</p></div>
+    <div class="card"><h3>사람마다 기기 하나</h3><p>기기에 남는 표식으로 사람을 알아봅니다. 휴대폰을 바꾸거나 브라우저 자료를 지우면 새 사람으로 봅니다.</p></div>
+    <div class="card"><h3>음성 안내 목소리는 기기마다 다릅니다</h3><p>기기에 들어 있는 한국어 음성을 씁니다. 서버나 미리 만든 녹음은 필요 없습니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>다음에 할 일</h2>
+  <ol class="flow">
+    <li><b>기기 두 대로 끝까지</b>방 만들기 → 기도 시간 → 채팅 → 방장 음성을 실제 휴대폰 두 대로 해 봅니다.</li>
+    <li><b>외부인 막기 정하기</b>교회 입장 코드를 넣을지, 초대 코드 방으로 충분한지 정합니다.</li>
+    <li><b>교회 이름과 글씨 모양</b>지금은 예시 이름 "새벽교회", 글씨는 "부리"가 기본입니다.</li>
+    <li><b>휴대폰 실물 확인</b>아이폰 사파리, 안드로이드 크롬에서 음성 안내와 화면을 봅니다.</li>
+    <li><b>닫혀 있을 때의 알람</b>방법을 검증한 뒤 넣을지 정합니다.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer><div class="wrap">함께 기도해요 c004 · 자세한 진행 상황은 저장소의 c004/progress.md, 자료 약속은 c004/app/API.md, 구글 쪽 설치는 앱의 설정 → 구글 시트 설치 안내에 있습니다.</div></footer>
+</body>
+</html>
