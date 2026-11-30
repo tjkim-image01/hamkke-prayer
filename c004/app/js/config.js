@@ -6,4 +6,4 @@
                 직접 연결이 막히는 통신망이 있으면 중계 서버(TURN)를 여기에 더한다. 이 파일은 누구나 볼 수 있으니
                 오래 쓰는 비밀번호를 넣지 않는다.
                 예: iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'turn:주소:3478', username: '…', credential: '…' }] */
-window.APP_CONFIG = { apiUrl: '', churchName: '새벽교회', pastorCode: '0000' };
+window.APP_CONFIG = { apiUrl: 'https://script.google.com/macros/s/AKfycbzmsvoNVf2P9LHk1hLEZUVzEfRnG2L2bSJTEpkQFas39f27MH9ooGYxii7QuU60xkIGsw/exec', churchName: '새벽교회', pastorCode: '0000' };
