@@ -219,7 +219,7 @@
           return h('div', { class: 'item' }, h('div', null, h('b', null, n.title), h('small', null, n.authorName + ' · ' + U.md(n.createdAt))), h('p', null, n.body));
         }))); }
         if (past.length) { body.push(U.sec('지난 기도')); body.push(h('details', { class: 'fold' }, h('summary', null, '지난 기도 ' + past.length + '번'), past.slice(0, 8).map(function (s) {
-          return U.row({ href: '#/session/' + s.id, title: U.when(s.startAt) + ' 기도', sub: whatLine(s) + ' · ' + s.people + '명이 함께 기도 · 아멘 ' + s.amen + '번' });
+          return U.row({ href: '#/session/' + s.id, title: U.when(s.startAt) + ' 기도', sub: whatLine(s) + ' · ' + s.people + '명이 함께 기도' });
         }))); }
         // 방장이 쓰는 기능
         if (room.isOwner) {

@@ -202,6 +202,10 @@ details.fold[open] summary{border-bottom:2px solid var(--line)}
 .mark svg{width:1.8rem;height:1.8rem}
 /* 이전 · 멈춤 · 다음 */
 .ctl{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px}
+/* 기도 시간 아래 단추 한 줄: 단추가 하나든 셋이든 같은 너비로 나눈다 */
+.acts3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.acts3 .btn{padding-inline:.3rem;font-size:.9rem;min-width:0}
+.acts3 [hidden]{display:none}
 .ctl .btn{gap:.3rem;padding-inline:.3rem;min-width:0}
 .ctl svg{width:1.15rem;height:1.15rem;flex:none}
 /* 낮은 화면에서는 아래 단추들을 조금 줄여 기도 제목이 보이는 자리를 남긴다 */

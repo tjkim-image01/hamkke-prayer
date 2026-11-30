@@ -1,4 +1,4 @@
-/* 기도 시간 화면(같이 듣기, 아멘, 이전 · 멈춤 · 다음, 채팅, 방장 음성)과 말씀 탭(캐릭터의 입이 음성을 따라간다) */
+/* 기도 시간 화면(같이 듣기, 이전 · 멈춤 · 다음, 채팅, 방장 음성)과 말씀 탭(캐릭터의 입이 음성을 따라간다) */
 (function () {
   'use strict';
   var U = window.UI, h = U.h, A = window.App;
@@ -59,7 +59,7 @@
     var sess, room, live = null, offset = 0, list = [], phase = '', drawn = '', owner = false;
     var audio = new Audio(), urls = {}, audioFor = null, audioReady = false, needTap = false, pollT = 0, edgeT = 0, sending = false;
     // 교인이 자기 화면에서만 넘겨 보거나 멈춘 상태. 방장은 쓰지 않는다(방장이 누르면 모두의 화면이 움직인다)
-    var myIdx = null, myPaused = false, shown = -2, amenShown = 0;
+    var myIdx = null, myPaused = false, shown = -2;
     var guideHold = false, reading = false, readGen = 0;
     // 방장 음성(WebRTC): hostC 는 내가 보내는 연결, lis 는 내가 듣는 연결. hearing 이면 이 기기의 낭독과 읽어 주기를 쉰다
     var R = window.Rtc || null, hostC = null, hostGen = 0, lis = null, lisGen = 0, hearing = false;
@@ -103,7 +103,6 @@
     }
     function apply(l) {
       var prev = live; live = l; offset = l.serverNow - Date.now();
-      amenShown = Math.max(prev && prev.status === l.status ? amenShown : 0, l.amen || 0);
       if (l.status !== phase) {
         var was = phase; phase = l.status; drawn = ''; shown = -2; myIdx = null; myPaused = false;
         if (phase !== 'live') stopRtc();
@@ -115,7 +114,6 @@
       if (vi() !== shown) slide();
       else if (prev && !!prev.pausedAt !== !!l.pausedAt) { if (l.pausedAt) { if (reading) Voice.stop(); } else readTopic(); arm(); }
       else if (prev && l.startedAt !== prev.startedAt) arm();
-      els.amenN.textContent = String(amenShown);
       ctlUI(); voiceUI(); paint();
     }
 
@@ -127,16 +125,15 @@
           '아래에는 함께 기도할 제목이 차례대로 나와 있습니다. 모두 ' + list.length + '가지입니다.';
       }
       if (phase === 'ended') {
-        return (U.dayDiff(sess.startAt) === 0 ? '오늘 기도를 마쳤습니다. ' : room.name + ' 기도를 마쳤습니다. ') + (live.people || sess.people) + '명이 함께 기도했고, 아멘이 ' + (live.amen || sess.amen || 0) + '번 모였습니다. 홈으로 단추를 누르면 오늘 기도 화면으로 돌아갑니다. 아래에서 기도한 제목을 다시 볼 수 있습니다.';
+        return (U.dayDiff(sess.startAt) === 0 ? '오늘 기도를 마쳤습니다. ' : room.name + ' 기도를 마쳤습니다. ') + (live.people || sess.people) + '명이 함께 기도했습니다. 홈으로 단추를 누르면 오늘 기도 화면으로 돌아갑니다. 아래에서 기도한 제목을 다시 볼 수 있습니다.';
       }
       var it = list[vi()], s = '기도 시간 화면입니다. 기도 제목을 차례로 보여 드립니다. ';
       if (it) s += '지금은 ' + list.length + '개 중 ' + (vi() + 1) + '번째, ' + it.title + '입니다. ';
-      s += '마음을 모아 기도하시고, 아래의 큰 아멘 단추를 누르면 함께 기도하는 분들에게 전해집니다. ';
+      s += '화면의 글을 보며 마음을 모아 함께 기도해 주세요. ';
       s += owner ? '방장이 이전, 멈춤, 다음 단추를 누르면 모두의 화면이 같이 움직입니다. 기도를 마치려면 기도 마치기 단추를 누르세요. '
         : '이전, 멈춤, 다음 단추는 내 화면에서만 움직입니다. 이어서를 누르면 함께 읽는 곳으로 돌아갑니다. ';
       if (hasChat()) s += '채팅하기를 누르면 글로 함께할 수 있습니다. ';
-      if (link(room.discordUrl)) s += '통화하기를 누르면 목소리로 함께할 수 있습니다. ';
-      if (R && owner && canHost()) s += '내 음성 보내기를 누르면 방장의 목소리를 모두에게 바로 들려줍니다.';
+      if (R && owner && canHost()) s += '음성 보내기를 누르면 방장의 목소리를 모두에게 바로 들려줍니다.';
       if (R && !owner && canListen()) s += '방장이 목소리를 보내면 방장 음성 듣기 단추가 나타납니다. 누르면 방장의 목소리가 들립니다.';
       return s;
     }
@@ -149,11 +146,9 @@
       if (phase === 'live') { slide(); ctlUI(); voiceUI(); paint(); }
       else if (!changed || phase === 'ended') A.speakGuide();   // 기도 중에는 안내 대신 기도 제목을 읽는다
     }
-    function talkRow() {
-      var out = [], d = link(room.discordUrl);
-      if (hasChat() && (room.joined || room.isOwner)) out.push(h('button', { type: 'button', class: 'btn tonal sm', onclick: function () { openChat(room, (live ? live.people : sess.people) + '명이 함께 있습니다'); } }, '채팅하기'));
-      if (d) out.push(h('a', { class: 'btn line sm', href: d, target: '_blank', rel: 'noopener' }, '통화하기'));
-      return out.length === 2 ? h('div', { class: 'two' }, out) : out.length ? out[0] : null;
+    function chatBtn() {
+      if (!(hasChat() && (room.joined || room.isOwner))) return null;
+      return h('button', { type: 'button', class: 'btn tonal sm', onclick: function () { openChat(room, (live ? live.people : sess.people) + '명이 함께 있습니다'); } }, '채팅하기');
     }
     function orderList(withBody) {
       var nT = sess.themes.length;
@@ -174,7 +169,7 @@
         h('p', { class: 'lead' }, lead, sub),
         h('div', { class: 'acts' },
           owner ? h('button', { type: 'button', class: 'btn', onclick: function () { act('start'); } }, '기도 시작') : null,
-          talkRow()),
+          chatBtn()),
         U.sec('함께 기도할 제목 ' + list.length + '가지 · ' + U.durText(U.readSec(list))),
         list.length ? U.group(orderList(true)) : h('p', { class: 'empty' }, '아직 담긴 기도 제목이 없습니다.'),
         h('p', { class: 'note', style: 'margin:12px 4px 0' }, '어느 방이든 교회가 함께 드리는 기도가 먼저 나오고, 이 방의 기도 제목이 뒤를 잇습니다. 늦게 들어와도 지금 읽는 곳부터 함께합니다.'),
@@ -184,9 +179,7 @@
       els.segs = h('div', { class: 'segs', 'aria-hidden': 'true' }, list.map(function () { return h('i', null, h('b')); }));
       els.kind = h('p', { class: 'kind' }); els.title = h('h2'); els.body = h('p'); els.after = h('p', { class: 'after', hidden: true });
       els.topic = h('div', { class: 'topic', 'aria-live': 'polite' }, els.kind, els.title, els.body, els.after);
-      els.with = h('p', { class: 'with' });
-      els.amenN = h('span', { class: 'n' }, String(amenShown));
-      els.amen = h('button', { type: 'button', class: 'btn amen', onclick: amen }, '아멘', els.amenN);
+      els.with = h('p', { class: 'with', hidden: true, role: 'status' });
       els.tap = h('button', { type: 'button', class: 'btn tonal sm', hidden: true, onclick: function () { needTap = false; els.tap.hidden = true; sync(true); } }, '소리 켜기');
       els.pauseIc = h('span', { style: 'display:grid' }, U.icon('pause')); els.pauseTx = h('span', null, '멈춤');
       els.pause = h('button', { type: 'button', class: 'btn line sm', onclick: onPause }, els.pauseIc, els.pauseTx);
@@ -196,24 +189,25 @@
         h('button', { type: 'button', class: 'btn line sm', onclick: function () { step(1); } }, '다음', U.icon('next')));
       // 방장 음성: 방장은 보내고, 교인은 방장이 보내는 동안에만 듣기 단추가 보인다
       var endBtn = owner ? h('button', { type: 'button', class: 'btn line sm', onclick: function () { U.ask('기도를 마칠까요?', '기도 마치기', false, '모두의 화면이 마침으로 바뀌고, 기도를 부탁한 분들에게 소식이 전해집니다.').then(function (ok) { if (ok) act('end'); }); } }, '기도 마치기') : null;
-      var voiceRow = null;
+      // 아래 단추는 한 줄에 모은다. 방장: 채팅하기 · 음성 보내기 · 기도 마치기 / 교인: 채팅하기 · (방장이 보내는 동안만) 방장 음성 듣기
       if (owner && R && canHost()) {
-        els.vBtn = h('button', { type: 'button', class: 'btn line sm', onclick: hostToggle }, '내 음성 보내기');
+        els.vBtn = h('button', { type: 'button', class: 'btn line sm', onclick: hostToggle }, '음성 보내기');
         els.vLv = h('i'); els.vTx = h('span', null, '');
         els.vInfo = h('p', { class: 'with', hidden: true, style: 'display:flex;align-items:center;gap:10px;text-align:left' }, els.vTx, h('span', { class: 'lv', 'aria-hidden': 'true' }, els.vLv));
-        voiceRow = [h('div', { class: 'two' }, els.vBtn, endBtn), els.vInfo];
-      } else if (owner) voiceRow = endBtn;
-      else if (R && canListen()) {
+      } else if (!owner && R && canListen()) {
         els.vBtn = h('button', { type: 'button', class: 'btn sm', hidden: true, onclick: listenToggle }, '방장 음성 듣기');
         els.vInfo = h('p', { class: 'with', hidden: true, role: 'status' });
       }
+      var acts = h('div', { class: 'acts3' }, chatBtn(), els.vBtn || null, endBtn);
       wrap.appendChild(els.segs); wrap.appendChild(els.topic);
-      wrap.appendChild(h('div', { class: 'foot' }, els.with, owner ? null : [els.vInfo || null, els.vBtn || null], els.tap, els.amen, ctl, talkRow(), voiceRow));
+      wrap.appendChild(h('div', { class: 'foot' }, els.with, els.tap, ctl, acts.children.length ? acts : null, els.vInfo || null));
     }
+    // 제목 위 작은 글: 무슨 기도인지, 몇 번째인지, 지금 몇 명이 이 화면에 들어와 있는지
+    function kindText(it) { return kindOf(it) + ' · ' + list.length + '개 중 ' + (shown + 1) + '번째 · ' + live.people + '명 참여'; }
     function slide() {
       shown = vi(); var it = list[shown], shared = shown === live.index;
       if (!it) { els.kind.textContent = room.name; els.title.textContent = '함께 기도합니다'; els.body.textContent = ''; return; }
-      els.kind.textContent = kindOf(it) + ' · ' + list.length + '개 중 ' + (shown + 1) + '번째';
+      els.kind.textContent = kindText(it);
       els.title.textContent = it.title; els.body.textContent = it.body || ''; els.after.hidden = true;
       els.topic.classList.remove('fade'); void els.topic.offsetWidth; els.topic.classList.add('fade'); els.topic.scrollTop = 0;
       loadAudio(shared ? it : null);
@@ -257,16 +251,17 @@
     function statusLine() {
       var it = list[live.index], last = live.index >= list.length - 1, done = !it || elapsed() >= U.durOf(it);
       if (!owner && myIdx != null) return '혼자 넘겨 보는 중입니다 · 함께 읽는 곳은 ' + (live.index + 1) + '번째입니다';
-      if (!owner && myPaused) return '내 소리를 멈췄습니다 · "이어서"를 누르면 함께 읽는 곳으로 돌아갑니다';
-      if (live.pausedAt) return owner ? '모두의 화면을 잠시 멈췄습니다 · "이어서"를 누르면 이어집니다' : '방장이 잠시 멈췄습니다';
-      if (done && last) return '기도 제목을 모두 읽었습니다 · 이어서 기도하고 "아멘"으로 함께해 주세요';
-      return room.name + ' · ' + live.people + '명이 함께 기도하고 있습니다';
+      if (!owner && myPaused) return '';
+      if (live.pausedAt) return owner ? '' : '방장이 잠시 멈췄습니다';
+      if (done && last) return '기도 제목을 모두 읽었습니다';
+      return '';   // 평소에는 줄을 비워 기도 제목 자리를 넓힌다. 함께하는 사람 수는 위쪽 작은 글에 있다
     }
     function paint() {
       if (drawn !== 'live') return;
       var it = list[live.index], f = it ? U.clamp(elapsed() / U.durOf(it), 0, 1) : 1, kids = els.segs.children, i, w;
       for (i = 0; i < kids.length; i++) { w = i < shown ? '100%' : (i === shown && shown === live.index ? (f * 100).toFixed(1) + '%' : '0'); if (kids[i].firstChild.style.width !== w) kids[i].firstChild.style.width = w; }
-      var st = statusLine(); if (els.with.textContent !== st) els.with.textContent = st;
+      var st = statusLine(); if (els.with.textContent !== st) { els.with.textContent = st; els.with.hidden = !st; }
+      if (list[shown]) { var kt = kindText(list[shown]); if (els.kind.textContent !== kt) els.kind.textContent = kt; }   // 사람 수가 바뀌면 바로 고친다
     }
     var secAt = 0, syncAt = 0;
     function frame(t) {
@@ -274,12 +269,6 @@
       if (drawn !== 'live') return;
       paint();
       if (t - syncAt > 0.25) { syncAt = t; sync(false); }
-    }
-    // 아멘: 숫자가 오르고 단추가 살짝 눌린다
-    function amen() {
-      amenShown++; els.amenN.textContent = String(amenShown);
-      els.amen.classList.remove('pop'); void els.amen.offsetWidth; els.amen.classList.add('pop');
-      Store.amen(id).then(function (l) { if (ctx.alive() && drawn === 'live') { amenShown = Math.max(amenShown, l.amen || 0); els.amenN.textContent = String(amenShown); } }, U.oops);
     }
     // 이전 · 멈춤 · 다음. 방장이 누르면 모두의 화면이, 교인이 누르면 자기 화면만 움직인다
     function ctlUI() {
@@ -318,7 +307,7 @@
     function hostUI(state, n) {
       if (!els.vBtn || !owner) return;
       var on = state === 'on', mic = state === 'mic'; U.soundSet('host', on || mic);
-      els.vBtn.textContent = on ? '음성 보내기 멈춤' : mic ? '마이크를 허락해 주세요' : '내 음성 보내기';
+      els.vBtn.textContent = on ? '음성 멈춤' : mic ? '마이크 허락' : '음성 보내기';
       els.vBtn.classList.toggle('tonal', on || mic); els.vBtn.classList.toggle('line', !on && !mic);
       els.vInfo.hidden = !on; if (!on) els.vLv.style.width = '0';
       if (n != null) els.vTx.textContent = n + '명이 듣고 있습니다';
@@ -375,12 +364,12 @@
 
     // ----- 마침 -----
     function drawEnd() {
-      var pbs = [], today = U.dayDiff(sess.startAt) === 0, people = live.people || sess.people, n = live.amen || sess.amen || 0;
+      var pbs = [], today = U.dayDiff(sess.startAt) === 0, people = live.people || sess.people;
       ctx.onLeave(function () { pbs.forEach(function (b) { b.stop(); }); });
       wrap.appendChild(h('div', { class: 'scroll fade' },
         h('div', { class: 'done' }, h('span', { class: 'mark' }, U.icon('check')),
           h('h2', null, today ? '오늘 기도를 마쳤습니다' : U.dayWord(sess.startAt) + ' 기도를 마쳤습니다'),
-          h('p', null, people + '명이 함께 기도했고, 아멘이 ' + n + '번 모였습니다. 기도를 부탁한 분들에게 이 소식이 전해집니다.'),
+          h('p', null, people + '명이 함께 기도했습니다. 기도를 부탁한 분들에게 이 소식이 전해집니다.'),
           h('a', { class: 'btn', href: '#/today' }, '홈으로')),
         U.sec('기도한 제목 다시 보기'),
         list.length ? U.group(list.map(function (it) {
