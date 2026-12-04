@@ -68,7 +68,8 @@
     //   blocked  브라우저가 소리를 막았다 (단추를 눌러야 소리가 난다)         userStopped  내가 멈췄다 (이 기도 시간에서는 저절로 다시 받지 않는다)
     var CAST_KEY = 'hamkke.c004.ui.cast', castMem = 'audio';
     var lisMode = 'audio', lisState = 'off', lisVideo = false, blocked = false, userStopped = false, autoOk = true;
-    var wrap = h('div', { class: 'pray' }), els = {};
+    var basic = Prefs.mode() === 'basic';
+    var wrap = h('div', { class: 'pray' + (basic ? ' story-prayer' : '') }), els = {};
     audio.preload = 'auto';
     audio.addEventListener('play', function () { Voice.stop(); U.soundSet('reading', true); });   // 낭독 녹음이 시작되면 음성 안내는 멈춘다
     audio.addEventListener('pause', function () { U.soundSet('reading', false); });
@@ -81,6 +82,7 @@
     }).then(function (r) {
       room = r[0]; owner = room.isOwner;
       ctx.page({ back: { href: '#/today', label: '홈으로' }, title: room.name + ' 기도', bare: true, body: wrap, guide: guide, auto: false,
+        screenClass: basic ? 'story-session' : null,
         hooks: { before: function () { guideHold = true; if (!audio.paused) audio.pause(); },
           after: function () { guideHold = false; if (!ctx.alive() || phase !== 'live') return; sync(true); if (!Voice.st.speaking) readTopic(); } } });
       apply(r[1]); schedulePoll();
@@ -130,7 +132,7 @@
     function guide() {
       if (phase === 'scheduled') {
         return '기도 시간을 기다리는 화면입니다. ' + room.name + ' 기도는 ' + U.when(sess.startAt) + '에 시작합니다. ' +
-          (owner ? '방장이시니, 시간이 되면 초록색 기도 시작 단추를 눌러 주세요. 모두의 화면에서 기도가 시작됩니다. ' : '시간이 되어 방장이 시작하면 이 화면이 저절로 바뀝니다. ') +
+          (owner ? '방장이시니, 시간이 되면 기도 시작 단추를 눌러 주세요. 모두의 화면에서 기도가 시작됩니다. ' : '시간이 되어 방장이 시작하면 이 화면이 저절로 바뀝니다. ') +
           '아래에는 함께 기도할 제목이 차례대로 나와 있습니다. 모두 ' + list.length + '가지입니다.';
       }
       if (phase === 'ended') {
@@ -174,11 +176,14 @@
         else { lead.textContent = owner ? '시작할 시간입니다.' : '곧 시작합니다.'; sub.textContent = owner ? '"기도 시작"을 누르면 모두의 화면에서 기도가 시작됩니다.' : room.name + ' · 방장이 시작하면 이 화면이 저절로 바뀝니다.'; }
       };
       els.count();
-      wrap.appendChild(h('div', { class: 'scroll fade' },
+      var waiting = [
         h('p', { class: 'lead' }, lead, sub),
         h('div', { class: 'acts' },
           owner ? h('button', { type: 'button', class: 'btn', onclick: function () { act('start'); } }, '기도 시작') : null,
-          chatBtn()),
+          chatBtn())];
+      var entry = basic ? h('section', { class: 'story-wait' }, h('div', { class: 'story-wait-copy' },
+        h('span', { class: 'story-badge' }, room.name), waiting), U.storyScene('dawn', true)) : waiting;
+      wrap.appendChild(h('div', { class: 'scroll fade' }, entry,
         U.sec('함께 기도할 제목 ' + list.length + '가지 · ' + U.durText(U.readSec(list))),
         list.length ? U.group(orderList(true)) : h('p', { class: 'empty' }, '아직 담긴 기도 제목이 없습니다.'),
         h('p', { class: 'note', style: 'margin:12px 4px 0' }, '어느 방이든 교회가 함께 드리는 기도가 먼저 나오고, 이 방의 기도 제목이 뒤를 잇습니다. 늦게 들어와도 지금 읽는 곳부터 함께합니다.'),
@@ -187,7 +192,19 @@
     function drawLive() {
       els.segs = h('div', { class: 'segs', 'aria-hidden': 'true' }, list.map(function () { return h('i', null, h('b')); }));
       els.kind = h('p', { class: 'kind' }); els.title = h('h2'); els.body = h('p'); els.after = h('p', { class: 'after', hidden: true });
-      els.topic = h('div', { class: 'topic', 'aria-live': 'polite' }, els.kind, els.title, els.body, els.after);
+      if (basic) {
+        els.art = U.storyScene('prayer', false);
+        els.copy = h('div', { class: 'story-topic-copy', 'aria-live': 'polite' }, els.kind, els.title, els.body, els.after);
+        els.topic = h('div', { class: 'topic' }, h('article', { class: 'story-topic-card' }, els.copy, els.art));
+        els.step = h('span', { class: 'story-step' });
+        els.people = h('span');
+        wrap.appendChild(h('div', { class: 'story-session-meta' },
+          h('div', { class: 'story-session-name' }, h('h1', null, room.name), els.step),
+          h('div', { class: 'story-people' }, U.icon('people'), els.people)));
+      } else {
+        els.topic = h('div', { class: 'topic', 'aria-live': 'polite' }, els.kind, els.title, els.body, els.after);
+        els.copy = els.topic;
+      }
       els.with = h('p', { class: 'with', hidden: true, role: 'status' });
       els.tap = h('button', { type: 'button', class: 'btn tonal sm', hidden: true, onclick: function () { needTap = false; els.tap.hidden = true; unblock(); sync(true); } }, '소리 켜기');
       els.pauseIc = h('span', { style: 'display:grid' }, U.icon('pause')); els.pauseTx = h('span', null, '멈춤');
@@ -222,9 +239,9 @@
     function slide() {
       shown = vi(); var it = list[shown], shared = shown === live.index;
       if (!it) { els.kind.textContent = room.name; els.title.textContent = '함께 기도합니다'; els.body.textContent = ''; return; }
-      els.kind.textContent = kindText(it);
+      els.kind.textContent = basic ? kindOf(it) : kindText(it);
       els.title.textContent = it.title; els.body.textContent = it.body || ''; els.after.hidden = true;
-      els.topic.classList.remove('fade'); void els.topic.offsetWidth; els.topic.classList.add('fade'); els.topic.scrollTop = 0;
+      els.copy.classList.remove('fade'); void els.copy.offsetWidth; els.copy.classList.add('fade'); els.topic.scrollTop = 0;
       loadAudio(shared ? it : null);
       readTopic(); arm();
     }
@@ -276,7 +293,16 @@
       var it = list[live.index], f = it ? U.clamp(elapsed() / U.durOf(it), 0, 1) : 1, kids = els.segs.children, i, w;
       for (i = 0; i < kids.length; i++) { w = i < shown ? '100%' : (i === shown && shown === live.index ? (f * 100).toFixed(1) + '%' : '0'); if (kids[i].firstChild.style.width !== w) kids[i].firstChild.style.width = w; }
       var st = statusLine(); if (els.with.textContent !== st) { els.with.textContent = st; els.with.hidden = !st; }
-      if (list[shown]) { var kt = kindText(list[shown]); if (els.kind.textContent !== kt) els.kind.textContent = kt; }   // 사람 수가 바뀌면 바로 고친다
+      if (basic) {
+        var stepText = list.length ? (shown + 1) + ' / ' + list.length : '', peopleText = live.people + '명 참여';
+        var paused = String(!it || !!live.pausedAt || away() || (live.index >= list.length - 1 && f >= 1));
+        if (els.step.textContent !== stepText) { els.step.textContent = stepText; els.step.setAttribute('aria-label', stepText ? list.length + '개 중 ' + (shown + 1) + '번째' : '기도 제목 없음'); }
+        if (els.people.textContent !== peopleText) els.people.textContent = peopleText;
+        if (els.art.dataset.paused !== paused) els.art.dataset.paused = paused;
+        if (kids[shown] && !kids[shown].classList.contains('current')) {
+          for (i = 0; i < kids.length; i++) kids[i].classList.toggle('current', i === shown);
+        }
+      } else if (list[shown]) { var kt = kindText(list[shown]); if (els.kind.textContent !== kt) els.kind.textContent = kt; }
     }
     function frame(t) {
       if (drawn === 'scheduled') { if (t - secAt > 1) { secAt = t; if (els.count) els.count(); } return; }
@@ -585,7 +611,7 @@
       }
       ctx.page({ tab: 'sermon', title: isLatest ? (U.dayDiff(sm.date) === 0 ? '오늘의 말씀' : '말씀') : '지난 말씀', body: body, hooks: { before: function () { stopSound(); } },
         guide: '말씀 화면입니다. ' + (isLatest ? '가장 새 말씀은 ' : '지금 보는 말씀은 ') + gname + ', ' + sm.title + (sm.scripture ? ', ' + spoken(sm.scripture) : '') + '입니다. ' +
-          (hasAudio ? '초록색 말씀 듣기 단추를 누르면 목사님의 음성이 나옵니다. 읽는 줄은 글씨가 진해집니다. ' : lines.length ? '초록색 읽어 주기 단추를 누르면 기기가 말씀을 한 줄씩 읽어 드립니다. ' : yt ? '유튜브에서 보기 단추를 누르면 새 창에서 영상이 열립니다. ' : '') +
+          (hasAudio ? '말씀 듣기 단추를 누르면 목사님의 음성이 나옵니다. 읽는 줄은 글씨가 진해집니다. ' : lines.length ? '읽어 주기 단추를 누르면 기기가 말씀을 한 줄씩 읽어 드립니다. ' : yt ? '유튜브에서 보기 단추를 누르면 새 창에서 영상이 열립니다. ' : '') +
           (others.length ? '아래에는 ' + (isLatest ? '지난' : '다른') + ' 말씀 ' + others.length + '편이 있습니다. 눌러서 열 수 있습니다.' : '') });
     });
   });

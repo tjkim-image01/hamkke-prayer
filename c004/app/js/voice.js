@@ -1,4 +1,4 @@
-/* Prefs: 이 기기에서 고른 보기 설정(글씨 크기 · 글씨 모양 · 음성 안내)을 localStorage 'hamkke.c004.ui.*' 에 둔다.
+/* Prefs: 이 기기에서 고른 보기 설정(화면 모드 · 글씨 크기 · 글씨 모양 · 음성 안내)을 localStorage 'hamkke.c004.ui.*' 에 둔다.
    Voice: 음성 안내. 기기에 들어 있는 한국어 음성(speechSynthesis)으로 읽는다. 서버도, 미리 만든 녹음도 필요 없다.
      Voice.say(글, done)  글을 읽는다. 다 읽으면 done(true), 못 읽었거나 중간에 끊기면 done(false) 를 한 번 부른다
      Voice.stop()         읽기를 멈춘다 (다른 소리가 시작되거나 화면이 바뀔 때)
@@ -11,11 +11,22 @@
 
   var SIZES = [['보통', 20], ['크게', 23], ['아주 크게', 26]];
   var FONTS = [['부리', 'buri'], ['둥근', 'round'], ['고딕', 'gothic']];
+  var MODES = [['기본 모드', 'basic'], ['어르신 모드', 'senior']];
+  var chosenMode = null;
+  function mode() { return (chosenMode || load('mode', 'basic')) === 'senior' ? 'senior' : 'basic'; }
+  function setMode(v) { chosenMode = v === 'senior' ? 'senior' : 'basic'; save('mode', chosenMode); }
   function size() { var v = Number(load('size', 20)); return SIZES.some(function (s) { return s[1] === v; }) ? v : 20; }
-  function font() { var v = load('font', 'buri'); return FONTS.some(function (f) { return f[1] === v; }) ? v : 'buri'; }
-  function apply() { document.documentElement.style.fontSize = size() + 'px'; document.documentElement.setAttribute('data-font', font()); }
+  function font() { var d = mode() === 'senior' ? 'buri' : 'gothic', v = load('font', d); return FONTS.some(function (f) { return f[1] === v; }) ? v : d; }
+  function apply() {
+    var root = document.documentElement, senior = mode() === 'senior';
+    root.setAttribute('data-mode', mode());
+    root.setAttribute('data-font', font());
+    root.style.fontSize = (size() - (senior ? 0 : 4)) + 'px';
+    var color = document.querySelector('meta[name="theme-color"]');
+    if (color) color.content = senior ? '#F6F4EF' : '#FBF1E5';
+  }
   apply();
-  window.Prefs = { load: load, save: save, apply: apply, size: size, font: font, SIZES: SIZES, FONTS: FONTS };
+  window.Prefs = { load: load, save: save, apply: apply, mode: mode, setMode: setMode, size: size, font: font, SIZES: SIZES, FONTS: FONTS, MODES: MODES };
 
   var synth = window.speechSynthesis || null, token = 0, keep = [], cur = null, touched = false;
   var auto = load('voice', null);

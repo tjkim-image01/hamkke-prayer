@@ -1,0 +1,143 @@
+/* 기본 모드 전용. 어르신 모드는 app.css의 색, 크기, 레이아웃을 그대로 사용한다. */
+@font-face{font-family:"Prayer Gmarket";src:url("../img/storybook/fonts/GmarketSans-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Prayer Pretendard";src:url("../img/storybook/fonts/Pretendard-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Prayer Pretendard";src:url("../img/storybook/fonts/Pretendard-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+
+.mode-pick{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-mode="basic"]{
+  --bg:#fbf1e5; --surface:#fffbf5; --ink:#10266e; --sub:#455177; --line:#c0c7de;
+  --acc:#10266e; --acc-deep:#10266e; --acc-soft:#fbe28e; --on-acc:#fff;
+  --warn:#a73527; --story-coral:#f9634c; --story-yellow:#fbe28e;
+  --story-border:2px solid var(--ink); --story-shadow:3px 4px 0 var(--ink);
+  --gothic:"Prayer Pretendard","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --story-head:var(--read);
+}
+html[data-mode="basic"][data-font="gothic"]{--story-head:"Prayer Gmarket",var(--gothic)}
+[data-mode="basic"] body{background:#f1e3d0}
+[data-mode="basic"] .app{background:#fbf1e5 url("../img/storybook/paper.webp") top center / max(100%,520px) auto repeat-y}
+[data-mode="basic"] .bar{padding:calc(env(safe-area-inset-top) + 16px) 18px 13px}
+[data-mode="basic"] :is(.bar h1,.ptitle,.task h2,.empty h2,.done h2,.sm-head h2,.story-hero h2,.story-topic-copy h2,.story-session-name h1){
+  font-family:var(--story-head);font-weight:700;letter-spacing:-.043em;line-height:1.24
+}
+[data-mode="basic"] .bar h1{font-size:clamp(1.35rem,7vw,2.4rem)}
+[data-mode="basic"] :is(.say,.back){min-height:max(44px,2.55rem);border:var(--story-border);box-shadow:2px 2px var(--ink);font-size:.88rem}
+[data-mode="basic"] .say:not(.on) svg{color:var(--warn)}
+[data-mode="basic"] .say svg{width:1.03rem;height:1.03rem}
+[data-mode="basic"] :is(.say,.back,.btn):active:not(:disabled){transform:translate(1px,2px);box-shadow:none}
+[data-mode="basic"] .btn{border:var(--story-border);border-radius:999px;box-shadow:2px 3px var(--ink);font-size:1rem;min-height:max(44px,2.8rem)}
+[data-mode="basic"] .btn:not(.line,.tonal,.warn){background:var(--story-coral);color:#141d3e}
+[data-mode="basic"] .btn.sm{font-size:.875rem}
+[data-mode="basic"] :is(.card,.group,details.fold){border-color:var(--ink);box-shadow:var(--story-shadow);border-radius:15px 18px 15px 17px}
+[data-mode="basic"] .scroll{padding-right:22px}
+[data-mode="basic"] .tabs{background:transparent;border-top:1px dashed #10266e36;padding:8px 18px calc(env(safe-area-inset-bottom) + 12px);gap:6px}
+[data-mode="basic"] .tabs a{min-height:max(44px,2.8rem);border:2px solid transparent;line-height:1.2}
+[data-mode="basic"] .tabs a[aria-current="page"]{border:var(--story-border);background:var(--story-yellow);box-shadow:2px 3px var(--ink)}
+[data-mode="basic"] .tabs a svg{width:1.2rem;height:1.2rem}
+[data-mode="basic"] .mode-pick button[aria-pressed="true"]{background:var(--story-yellow);border-color:var(--ink);color:var(--ink);box-shadow:2px 2px var(--ink)}
+[data-mode="basic"] .story-date{display:block;margin-bottom:4px;color:var(--warn);font-size:.82rem;font-weight:700}
+[data-mode="basic"] .story-period{color:var(--story-coral)}
+
+.story-hero,.story-wait{
+  display:grid;gap:18px;margin:2px 0 16px;padding:15px;
+  border:var(--story-border);border-radius:19px 23px 19px 22px;box-shadow:var(--story-shadow);
+  background:radial-gradient(ellipse at 92% 10%,#ffdc84,transparent 74%),#fff0bc
+}
+.story-hero-copy,.story-wait-copy{min-width:0}
+.story-hero-meta,.story-session-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.story-badge{display:inline-block;max-width:100%;padding:4px 9px;border-radius:6px 7px 5px 6px;transform:rotate(-2deg);background:var(--ink);color:var(--story-yellow);font-weight:700;font-size:.83rem;line-height:1.4}
+.story-people{display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--sub);font-weight:700;white-space:nowrap}
+.story-people svg{width:1.02rem;height:1.02rem;flex:none}
+[data-mode="basic"] .story-hero h2{margin:12px 0 7px;font-size:clamp(1.4rem,7.9vw,2.4rem);line-height:1.18}
+.story-mark{position:relative;isolation:isolate;color:var(--warn);display:inline-block}
+.story-mark::after{content:"";position:absolute;z-index:-1;inset:auto -.035em .12em -.05em;height:.27em;background:#ffcb52;transform:rotate(-2deg);clip-path:polygon(0 18%,15% 7%,43% 16%,75% 0,100% 13%,98% 80%,85% 94%,40% 84%,2% 100%)}
+.story-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;font-size:.85rem;color:var(--sub);font-weight:700}
+.story-when time{font-size:1.09rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.story-note{font-size:.875rem;line-height:1.4;color:var(--sub);margin:4px 0 12px}
+.story-when + .story-join{margin-top:10px}
+.story-join,.story-ask{justify-content:space-between;text-align:left}
+.story-ask{margin-top:4px;display:grid;grid-template-columns:auto 1fr auto}
+.story-ask svg:first-child{color:var(--warn)}
+.story-ask + .stack:not(:empty){margin-top:17px;margin-bottom:12px}
+
+/* 모션 레이어를 이미지에서 떼어 두고, 홈은 짧게, 기도방은 낭독 상태에 맞춰 재생한다. */
+.story-frame{position:relative;min-width:0;margin:0}
+.story-frame--dawn{border:var(--story-border);border-radius:14px 17px 15px 13px;padding:4px;background:var(--surface);box-shadow:3px 3px var(--ink)}
+.story-scene{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.68;background:#f5c782}
+.story-frame--dawn .story-scene{border-radius:8px 11px 9px 8px}
+.story-scene img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.story-sky{position:absolute;inset:0 0 52%;overflow:hidden;pointer-events:none}
+.story-sun{
+  position:absolute;left:64%;bottom:36%;width:clamp(28px,8vw,46px);aspect-ratio:1;
+  border:2px solid #a7463290;border-radius:49% 52% 47% 51%;background:#ffe689;box-shadow:0 0 16px #ffeca988
+}
+.story-sun::after{content:"";position:absolute;inset:0;border-radius:inherit;background:url("../img/storybook/paper.webp") center / 180px auto;mix-blend-mode:multiply;opacity:.35}
+.story-intro .story-sun{animation:story-sun-up 2.25s var(--ease) both}
+.story-star{position:absolute;top:-10px;right:-8px;width:27px;height:27px;transform:rotate(12deg);pointer-events:none}
+.story-star svg{display:block;width:100%;height:100%;fill:var(--story-yellow)}
+.story-intro .story-star{animation:story-twinkle 3.8s ease-in-out 2}
+.story-dust{position:absolute;inset:12% 15% 30%;pointer-events:none}
+.story-dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff1bf;box-shadow:0 0 5px #ffeab3;opacity:.58}
+.story-dust i:nth-child(1){left:17%;top:22%}
+.story-dust i:nth-child(2){left:68%;top:60%;animation-delay:-4s}
+.story-dust i:nth-child(3){left:83%;top:24%;animation-delay:-6s}
+.story-intro .story-dust i,.story-frame--prayer .story-dust i{animation-name:story-drift;animation-duration:8s;animation-timing-function:ease-in-out;animation-direction:alternate;animation-iteration-count:2}
+.story-frame--prayer .story-dust i{animation-iteration-count:infinite}
+.story-window-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse at 77% 20%,#ffe9b775,transparent 66%);opacity:.25;animation:story-breathe 6s ease-in-out infinite alternate}
+.story-frame[data-paused="true"] :is(.story-dust i,.story-window-light){animation-play-state:paused}
+@keyframes story-sun-up{from{transform:translateY(46px);opacity:.38}}
+@keyframes story-twinkle{50%{transform:rotate(23deg) scale(1.12)}}
+@keyframes story-drift{to{transform:translate(11px,-13px);opacity:.28}}
+@keyframes story-breathe{to{opacity:.94}}
+
+.story-wait .lead{margin:10px 0 12px}
+.story-prayer .story-session-meta{margin:0 18px;padding:9px 0 0;border-top:2px dashed #10266e50}
+.story-session-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;min-width:0}
+[data-mode="basic"] .story-session-name h1{font-size:1.1rem}
+.story-step{font-size:.86rem;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.story-prayer .segs{padding-top:8px}
+.story-prayer .segs i{min-width:0;height:7px;border:1px solid var(--ink);border-radius:999px;background:var(--surface)}
+.story-prayer .segs i.current{background:var(--story-yellow)}
+.story-prayer .topic{padding:13px 22px 14px 18px;display:block}
+.story-topic-card{overflow:hidden;border:var(--story-border);border-radius:16px 19px 16px 18px;box-shadow:var(--story-shadow);background:var(--surface)}
+.story-topic-copy{padding:15px 15px 17px;min-width:0}
+.story-topic-copy .kind{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;background:var(--story-yellow);box-shadow:1px 2px var(--ink);padding:3px 8px;font-size:.78rem;line-height:1.35;margin-bottom:10px}
+[data-mode="basic"] .story-topic-copy h2{margin:0 0 8px;font-size:clamp(1.25rem,7vw,2.05rem)}
+.story-topic-copy p{font-size:1.03rem;line-height:1.6}
+.story-topic-copy .after{margin-top:8px}
+.story-frame--prayer{border-top:var(--story-border)}
+.story-prayer .cast:not([hidden]):not(.mine) ~ .topic .story-frame--prayer{display:none}
+.story-prayer .foot{padding:8px 22px calc(env(safe-area-inset-bottom) + 12px) 18px;background:transparent;border-top:1px dashed #10266e42}
+[data-mode="basic"] .story-prayer .ctl .btn:nth-child(2){background:var(--story-coral);color:#141d3e;border-color:var(--ink)}
+.story-prayer .foot .acts3 .btn{box-shadow:none;background:transparent;border-color:transparent;min-height:44px}
+.story-prayer .foot .acts3 .btn:focus-visible{border-color:var(--ink)}
+.story-prayer .cast.mine video{max-height:88px}
+.story-prayer .cast:not(.mine) video{max-height:32dvh}
+
+@media(max-width:350px){
+  [data-mode="basic"] .bar,[data-mode="basic"] .tabs{padding-inline:12px}
+  [data-mode="basic"] .scroll,.story-prayer .topic,.story-prayer .foot{padding-left:12px;padding-right:16px}
+  .story-prayer .story-session-meta{margin-inline:12px}
+  .story-prayer .segs{padding-inline:12px}
+  .story-hero,.story-wait,.story-topic-copy{padding-inline:12px}
+}
+@media(min-width:760px){
+  [data-mode="basic"] .app:has(.story-today,.story-session){width:min(1100px,100vw - 32px);border-radius:24px;background-size:100% auto}
+  [data-mode="basic"] :is(.story-today,.story-session) .bar{padding:23px 32px 17px}
+  [data-mode="basic"] :is(.story-today,.story-session) .scroll,.story-prayer .topic{padding-inline:32px 36px}
+  .story-hero,.story-wait{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(20px,3.5vw,46px);padding:clamp(22px,3.6vw,44px)}
+  [data-mode="basic"] .story-hero h2{font-size:clamp(1.7rem,4.25vw,3.1rem)}
+  .story-join,.story-ask{max-width:300px}
+  .story-frame--dawn .story-scene{aspect-ratio:1.46}
+  .story-topic-card{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+  .story-topic-copy{align-self:center;padding:clamp(18px,3vw,36px)}
+  .story-frame--prayer{border-top:0;border-left:var(--story-border);display:flex;align-items:stretch}
+  .story-frame--prayer .story-scene{width:100%;aspect-ratio:1.5}
+  .story-prayer .cast:not([hidden]):not(.mine) ~ .topic .story-topic-card{display:block}
+  .story-prayer .story-session-meta{margin-inline:32px}
+  .story-prayer .segs,.story-prayer .foot{padding-inline:32px}
+  .story-prayer .foot > :is(.ctl,.acts3){width:min(100%,480px);align-self:center}
+  .story-today + .tabs{grid-template-columns:repeat(4,minmax(0,110px));justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .story-frame :is(.story-sun,.story-dust i,.story-star,.story-window-light),.story-topic-copy{animation:none!important}
+}

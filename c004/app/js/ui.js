@@ -42,7 +42,10 @@
     prev: '<path d="M17.500 6v12l-9-6z"/><path d="M6.500 6v12"/>',
     next: '<path d="M6.500 6v12l9-6z"/><path d="M17.500 6v12"/>',
     pause: '<path d="M8.500 6v12M15.500 6v12"/>',
-    play: '<path d="M8 5.500v13l10.500-6.500z"/>'
+    play: '<path d="M8 5.500v13l10.500-6.500z"/>',
+    arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m1-15a3 3 0 0 1 0 6m1 2a5 5 0 0 1 4 5v2"/>',
+    star: '<path d="M12 1.5c.5 6.9 3.2 9.6 10.5 10.5-7.3.6-10 3.4-10.5 10.5C11.2 15.4 8.5 12.6 1.5 12 8.5 11.1 11.2 8.4 12 1.5Z"/>'
   };
   function icon(name) {
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -51,6 +54,17 @@
     s.innerHTML = ICON[name] || ''; return s;
   }
   function swapIcon(box, name) { box.textContent = ''; box.appendChild(icon(name)); }
+
+  // 삽화와 빛을 분리해 기도 진행 상태에 맞춰 장식 모션만 멈출 수 있게 한다.
+  function storyScene(kind, animate) {
+    var dawn = kind === 'dawn';
+    return h('figure', { class: 'story-frame story-frame--' + kind + (animate ? ' story-intro' : ''), 'aria-hidden': 'true' },
+      h('div', { class: 'story-scene' },
+        h('img', { src: 'img/storybook/' + (dawn ? 'dawn.webp' : 'prayer-book.webp'), alt: '', decoding: 'async' }),
+        dawn ? h('span', { class: 'story-sky' }, h('i', { class: 'story-sun' })) : h('span', { class: 'story-window-light' }),
+        h('span', { class: 'story-dust' }, h('i'), h('i'), h('i'))),
+      dawn ? h('span', { class: 'story-star' }, icon('star')) : null);
+  }
 
   function clamp(v, a, b) { return Math.min(Math.max(v, a), b); }
   function two(n) { return ('0' + n).slice(-2); }
@@ -336,7 +350,7 @@
     // 저장소가 바로 답하면 앞 화면에서 곧장 바뀐다. 늦어질 때만 "불러오는 중"을 보여 준다
     loadT = setTimeout(function () { if (my === run) { clear(view); view.appendChild(h('p', { class: 'loading', role: 'status' }, '불러오는 중입니다')); } }, 400);
     var ctx = {
-      q: p.q, path: p.path, me: me,
+      q: p.q, path: p.path, me: me, same: same,
       alive: function () { return my === run; },
       onLeave: function (fn) { if (my === run) leaves.push(fn); else fn(); },
       tick: function (fn) { if (my !== run) return; tickFn = fn; if (!rafOn) { rafOn = true; lastT = performance.now(); requestAnimationFrame(frame); } },
@@ -351,11 +365,13 @@
         if (my !== run) return null;
         clearTimeout(loadT);
         guideNow = o.guide || null; guideHooks = o.hooks || null; sayEl = sayBtn();
-        var titleEl = h('h1', { class: o.back ? 'ptitle' : null }, o.title || '');
+        var titleEl = h('h1', { class: o.back ? 'ptitle' : null }, o.title || '',
+          o.eyebrow ? h('span', { class: 'story-period', 'aria-hidden': 'true' }, '.') : null);
         var scroll = o.bare ? null : h('div', { class: 'scroll' + (same ? '' : ' fade') }, o.back && o.title ? titleEl : null, o.body);
-        var bar = h('header', { class: 'bar' }, o.back ? h('a', { class: 'back', href: o.back.href }, icon('back'), h('span', null, o.back.label || '뒤로')) : titleEl, sayEl);
+        var bar = h('header', { class: 'bar' }, o.back ? h('a', { class: 'back', href: o.back.href }, icon('back'), h('span', null, o.back.label || '뒤로')) :
+          o.eyebrow ? h('div', { class: 'bar-titles' }, h('time', { class: 'story-date', datetime: ymd(Date.now()) }, o.eyebrow), titleEl) : titleEl, sayEl);
         clear(view);
-        view.appendChild(h('div', { class: 'screen' }, bar, o.bare ? o.body : scroll));
+        view.appendChild(h('div', { class: 'screen' + (o.screenClass ? ' ' + o.screenClass : '') }, bar, o.bare ? o.body : scroll));
         if (o.tab) view.appendChild(tabsNav(o.tab));
         document.title = (o.title ? o.title + ' · ' : '') + '함께 기도해요';
         if (scroll && same) scroll.scrollTop = keepScroll;
@@ -384,7 +400,7 @@
     return Store.init().then(function (u) { me = u; bootError = null; render(); }, function (e) { me = { id: '', name: '', isPastor: false }; bootError = e || new Error('저장소를 열지 못했습니다'); render(); });
   }
 
-  window.UI = { h: h, add: add, clear: clear, $: $, icon: icon, swapIcon: swapIcon, still: still, clamp: clamp, two: two, mmss: mmss, ms: ms, hm: hm, clock: clock, clockHM: clockHM, sayTime: sayTime, md: md, ymd: ymd, day0: day0, dayDiff: dayDiff, dayWord: dayWord, when: when, longDay: longDay, rel: rel, iso: iso,
+  window.UI = { h: h, add: add, clear: clear, $: $, icon: icon, swapIcon: swapIcon, storyScene: storyScene, still: still, clamp: clamp, two: two, mmss: mmss, ms: ms, hm: hm, clock: clock, clockHM: clockHM, sayTime: sayTime, md: md, ymd: ymd, day0: day0, dayDiff: dayDiff, dayWord: dayWord, when: when, longDay: longDay, rel: rel, iso: iso,
     monday: monday, periodKeys: periodKeys, periodLabel: periodLabel, UNIT_NAME: UNIT_NAME, DOW: DOW, daysText: daysText, textSec: textSec, durOf: durOf, readSec: readSec, durText: durText, safeUrl: safeUrl,
     toast: toast, oops: oops, ask: ask, sheet: sheet, chev: chev, sec: sec, group: group, row: row, field: field, seg: seg, sw: sw, dayPick: dayPick, select: select, ALARM_OPTS: ALARM_OPTS, playButton: playButton, recorder: recorder, soundSet: soundSet, soundBusy: soundBusy };
   window.App = { route: route, go: go, render: render, boot: boot, speakGuide: speakGuide,

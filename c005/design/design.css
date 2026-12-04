@@ -1,0 +1,226 @@
+@font-face { font-family: Pretendard; src: url("assets/fonts/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Pretendard; src: url("assets/fonts/Pretendard-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Gmarket Sans"; src: url("assets/fonts/GmarketSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --paper: #fbf1e5;
+  --light: #fffbf5;
+  --navy: #10266e;
+  --ink: #2b3766;
+  --quiet: #455177;
+  --rust: #a73527;
+  --coral: #f9634c;
+  --yellow: #fbe28e;
+  --line: 2px solid var(--navy);
+  --shadow: 3px 4px 0 var(--navy);
+  --head: "Gmarket Sans", Pretendard, "Apple SD Gothic Neo", sans-serif;
+  --ease: cubic-bezier(.22,.68,.26,1);
+  font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #f2e4d1; }
+button, a, textarea { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid #0e5ee0; outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .5; }
+p, h1, h2 { margin: 0; }
+img { display: block; }
+[hidden] { display: none !important; }
+.icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.paper-app {
+  width: min(100%, 470px);
+  min-height: 100svh;
+  margin-inline: auto;
+  background: var(--paper) url("assets/paper.webp") center top / 780px auto repeat-y;
+  box-shadow: 0 0 34px #392d4214;
+}
+.screen { padding: 19px 18px calc(15px + env(safe-area-inset-bottom)); }
+.screen.enter { animation: page-in .36s var(--ease) both; }
+.home-screen { display: flex; flex-direction: column; min-height: 100svh; }
+.home-header, .room-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-header { margin-bottom: 15px; }
+.date { display: block; color: var(--rust); font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+h1, h2 { font-family: var(--head); color: var(--navy); letter-spacing: -.055em; line-height: 1.22; }
+.home-header h1 { font-size: clamp(27px, 8.5vw, 39px); }
+.home-header h1 span { color: var(--coral); }
+.quiet-button, .solid-button {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: var(--line); border-radius: 999px;
+  background: var(--light); color: var(--navy); padding: 8px 12px;
+  font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--navy);
+  transition: transform .16s var(--ease), box-shadow .16s var(--ease), background .16s;
+}
+.quiet-button:hover { background: #fff1c2; }
+.quiet-button:not(:disabled):active, .solid-button:active, .ask-button:active { transform: translate(2px, 2px); box-shadow: none; }
+.guide .icon { color: var(--rust); width: 17px; height: 17px; }
+.solid-button {
+  color: #141d3e; background: var(--coral); box-shadow: var(--shadow);
+}
+.solid-button:hover { background: #ff846e; }
+.invitation {
+  display: grid; gap: 19px;
+  background: radial-gradient(ellipse at 92% 10%, #ffdc84, transparent 74%), #fff0bc;
+  border: var(--line); border-radius: 19px 23px 19px 22px;
+  box-shadow: var(--shadow); padding: 15px;
+}
+.hero-frame {
+  position: relative; min-width: 0; margin: 0; padding: 4px;
+  border: var(--line); border-radius: 14px 17px 15px 13px; background: var(--light);
+  box-shadow: 3px 3px 0 var(--navy);
+}
+.hero-star {
+  position: absolute; top: -11px; right: -8px; width: 28px;
+  fill: var(--yellow); stroke: var(--navy); stroke-width: 2.4; stroke-linejoin: round;
+  transform: rotate(12deg); pointer-events: none;
+  animation: twinkle 3.8s ease-in-out infinite;
+}
+.scene { position: relative; isolation: isolate; overflow: hidden; margin: 0; }
+.scene-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene-dawn { aspect-ratio: 1.68; border-radius: 8px 11px 9px 8px; background: #ffc068; }
+.scene-dawn .scene-art { object-position: 50% 50%; }
+.sun-window { position: absolute; inset: 0 0 52%; pointer-events: none; overflow: hidden; }
+.sun {
+  position: absolute; left: 63%; bottom: 34%;
+  width: clamp(29px, 8vw, 49px); aspect-ratio: 1; border-radius: 49% 52% 47% 51%;
+  background: #ffe689; border: 2px solid #a7463299; box-shadow: 0 0 16px #ffeca988;
+  animation: sun-up 2.25s var(--ease) both;
+}
+.sun::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: url("assets/paper.webp") 50% / 210px; mix-blend-mode: multiply; opacity: .47; }
+.dust { position: absolute; inset: 12% 15% 30%; pointer-events: none; }
+.dust i {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: #fff1bf; opacity: .56; box-shadow: 0 0 5px #ffeab3;
+  animation: drift 8s ease-in-out infinite alternate;
+}
+.dust i:nth-child(1) { left: 18%; top: 22%; }
+.dust i:nth-child(2) { left: 69%; top: 60%; animation-delay: -4s; }
+.dust i:nth-child(3) { left: 83%; top: 24%; animation-delay: -6s; }
+.invitation-copy { position: relative; min-width: 0; }
+.invitation-meta, .prayer-time { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.room-tag {
+  display: inline-block; color: var(--yellow); background: var(--navy);
+  border-radius: 6px 7px 5px 6px; transform: rotate(-2deg);
+  padding: 5px 10px; font-size: 13px; font-weight: 700;
+}
+.participants { display: inline-flex; align-items: center; gap: 5px; color: var(--quiet); white-space: nowrap; font-size: 13px; }
+.participants i { width: 7px; height: 7px; background: #3e9b5f; border-radius: 47% 54% 49% 55%; }
+.participants .icon { width: 17px; height: 17px; color: var(--navy); }
+.prayer-time { justify-content: start; align-items: baseline; margin: 11px 0 13px; color: var(--quiet); font-size: 13px; }
+.prayer-time time { font-weight: 700; font-size: 17px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.invitation h2 { font-size: clamp(25px, 8.5vw, 37px); margin: 13px 0 0; line-height: 1.19; }
+.headline-mark { position: relative; display: inline-block; isolation: isolate; color: var(--rust); }
+.headline-mark::after {
+  content: ""; position: absolute; z-index: -1; inset: auto -.035em .16em -.05em; height: .27em;
+  background: #ffcb52; transform: rotate(-2deg);
+  clip-path: polygon(0 18%, 15% 7%, 43% 16%, 75% 0, 100% 13%, 98% 80%, 85% 94%, 40% 84%, 2% 100%);
+}
+.join { width: 100%; justify-content: space-between; padding: 10px 12px; font-size: 16px; }
+.ask-button {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  min-height: 48px; padding: 8px 13px; margin-top: 16px; width: 100%;
+  border: var(--line); border-radius: 12px 15px 12px 14px;
+  background: var(--light); color: var(--navy); text-align: left; font-weight: 700;
+  box-shadow: var(--shadow);
+}
+.ask-button:hover { background: #fff1c2; }
+.ask-button .icon { color: var(--rust); }
+.ask-button .arrow { color: var(--quiet); }
+.bottom-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: auto; padding-top: 19px; gap: 6px; }
+.bottom-nav a, .bottom-nav button {
+  display: grid; justify-items: center; gap: 4px;
+  min-height: 47px; padding: 5px 1px; border: 1px solid transparent;
+  border-radius: 10px 12px 11px 9px; background: transparent; color: var(--quiet); font-size: 12px;
+}
+.bottom-nav :is(a, button):hover { background: #fff1c2; }
+.bottom-nav [aria-current] { color: var(--navy); background: var(--yellow); border: var(--line); font-weight: 700; box-shadow: 2px 2px 0 var(--navy); }
+
+.room-header { padding-bottom: 14px; border-bottom: 2px dashed #10266e50; }
+.room-meta { margin: 12px 0 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.room-meta p { display: flex; gap: 9px; align-items: baseline; min-width: 0; }
+.room-meta strong { color: var(--navy); font: 700 17px/1.35 var(--head); }
+#step-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--quiet); white-space: nowrap; }
+.progress { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin: 1px 0 11px; }
+.progress button { border: 0; padding: 0; background: transparent; min-width: 0; height: 25px; }
+.progress .track { display: block; height: 7px; border: 1px solid var(--navy); border-radius: 999px; background: var(--light); overflow: hidden; }
+.progress button[aria-current] .track { background: var(--yellow); }
+.progress button.done .track { background: var(--navy); }
+.progress .track i { display: block; height: 100%; width: clamp(0%, calc(var(--fill, 0) * 100%), 100%); background: var(--navy); border-radius: inherit; }
+.prayer-sheet {
+  overflow: hidden; background: var(--light);
+  border: var(--line); border-radius: 16px 19px 16px 18px;
+  box-shadow: var(--shadow);
+}
+.prayer-copy { padding: 15px 15px 16px; }
+.prayer-copy.turn { animation: page-in .32s var(--ease) both; }
+.intention {
+  display: inline-block; color: var(--navy); font-weight: 700; font-size: 12px; margin-bottom: 11px;
+  background: var(--yellow); padding: 4px 8px; border: 1.5px solid var(--navy); border-radius: 999px;
+  box-shadow: 1px 2px 0 var(--navy);
+}
+.prayer-copy h1 { font-size: clamp(23px, 7.3vw, 33px); text-wrap: balance; margin-bottom: 10px; word-break: keep-all; }
+.reflection { color: var(--ink); font-size: clamp(16px, 4.25vw, 18px); line-height: 1.58; word-break: keep-all; overflow-wrap: anywhere; }
+.scene-book { aspect-ratio: 1.68; border-top: var(--line); background: #97725d; }
+.scene-book .scene-art { object-position: center; }
+.window-light {
+  position: absolute; inset: 0; opacity: .43; pointer-events: none;
+  background: radial-gradient(ellipse at 77% 12%, #ffe9b75c, transparent 67%);
+  mix-blend-mode: screen; animation: breathe 6s ease-in-out infinite alternate;
+}
+.prayer-screen[data-playing="false"] .scene-book :is(.window-light, .dust i) { animation-play-state: paused; }
+.prayer-controls { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 6px; margin-top: 14px; }
+.prayer-controls .icon { width: 18px; height: 18px; }
+.room-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.room-actions button {
+  display: flex; justify-content: center; align-items: center; gap: 5px; min-height: 44px;
+  white-space: nowrap; padding: 4px 1px;
+  border: 1px solid transparent; border-radius: 9px;
+  color: var(--quiet); background: transparent; font-size: clamp(11px, 3.35vw, 14px);
+}
+.room-actions button:hover { background: #fff1c2; color: var(--navy); }
+.room-actions .icon { width: 15px; height: 15px; color: var(--rust); }
+
+.paper-dialog { width: min(calc(100% - 34px), 400px); color: var(--ink); padding: 17px; border: var(--line); border-radius: 14px; background: var(--light); box-shadow: var(--shadow); }
+.paper-dialog::backdrop { background: #19244a75; }
+.dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.dialog-header h2 { font-size: 24px; }
+.icon-only { min-width: 44px; }
+#panel-copy { display: grid; gap: 10px; line-height: 1.5; }
+#panel-copy .solid-button { justify-self: start; }
+#panel-copy textarea { width: 100%; min-height: 88px; resize: vertical; border: var(--line); border-radius: 8px; padding: 9px; color: var(--ink); background: white; }
+
+@keyframes page-in { from { opacity: 0; transform: translateY(7px); } }
+@keyframes sun-up { from { transform: translateY(48px); opacity: .42; } }
+@keyframes drift { to { transform: translate(10px, -13px); opacity: .28; } }
+@keyframes breathe { to { opacity: .9; } }
+@keyframes twinkle { 50% { transform: rotate(22deg) scale(1.08); } }
+@media (max-width: 350px) {
+  .screen { padding-inline: 12px; }
+  .invitation { padding: 12px; }
+  .prayer-copy { padding-inline: 12px; }
+}
+@media (min-width: 760px) {
+  .paper-app { width: min(100%, 1100px); background-size: 100% auto; }
+  .screen { padding: 30px clamp(26px, 5vw, 58px); }
+  .home-header { margin-bottom: 22px; }
+  .invitation { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(22px, 4vw, 54px); padding: clamp(22px, 4vw, 50px); }
+  .invitation h2 { font-size: clamp(29px, 4.35vw, 51px); margin-block: 20px 0; }
+  .prayer-time { margin-block: 17px; }
+  .scene-dawn { aspect-ratio: 1.46; }
+  .join { max-width: 280px; }
+  .ask-button { max-width: 325px; margin-block: 22px 8px; }
+  .bottom-nav { width: min(100%, 450px); align-self: center; }
+  .room-meta { margin-top: 19px; }
+  .prayer-sheet { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .prayer-copy { align-self: center; padding: clamp(20px, 3vw, 36px); }
+  .scene-book { aspect-ratio: 1.5; border-top: none; border-left: var(--line); }
+  .prayer-controls, .room-actions { width: min(100%, 460px); margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

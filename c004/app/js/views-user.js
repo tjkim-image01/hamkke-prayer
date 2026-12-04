@@ -30,7 +30,7 @@
       Store.setName(input.value).then(function (u) { A.setMe(u); A.go('/today'); }, U.oops);
     }
     ctx.page({ title: '함께 기도해요', auto: false,
-      guide: '함께 기도해요에 오신 것을 환영합니다. 기도방에서 부를 이름을 가운데 칸에 적고, 초록색 시작하기 단추를 누르세요. 가입은 따로 없습니다.',
+      guide: '함께 기도해요에 오신 것을 환영합니다. 기도방에서 부를 이름을 가운데 칸에 적고, 시작하기 단추를 누르세요. 가입은 따로 없습니다.',
       body: h('form', { class: 'fields', onsubmit: submit },
         h('p', { class: 'lead' }, '처음 오셨습니다. 기도방에서 부를 이름을 적어 주세요.',
           h('small', null, ((window.APP_CONFIG && APP_CONFIG.churchName) ? APP_CONFIG.churchName + ' · ' : '') + '가입은 따로 없고, 이름은 설정에서 바꿀 수 있습니다.')),
@@ -40,7 +40,7 @@
 
   // ---------- 홈: 오늘 기도만 ----------
   A.route(/^\/today$/, function (ctx) {
-    var box = h('div'), sig = '', model = null;
+    var basic = Prefs.mode() === 'basic', box = h('div'), sig = '', model = null, intro = !ctx.same;
     function load() {
       var d0 = U.day0().getTime();
       return Promise.all([Store.listSessions({ from: U.iso(d0 - 6 * 3600000), to: U.iso(d0 + 8 * 86400000) }), Store.listRooms()]).then(function (r) {
@@ -69,34 +69,61 @@
       else s += '오늘은 기도 시간이 없습니다. ' + (m.next ? '다음 기도는 ' + U.when(m.next.startAt) + ', ' + m.next.roomName + '입니다. 시간이 되면 알려 드립니다. ' : '');
       m.act.forEach(function (t, i) {
         s += (ORD[i] || (i + 1) + '번째') + ', ' + U.clock(t.s.startAt) + '에 ' + t.s.roomName + ' 기도가 있습니다. ';
-        if (t.s.status === 'live') s += '지금 기도하고 있습니다. 초록색 기도하러 들어가기 단추를 누르세요. ';
-        else if (t.late) s += '곧 시작합니다. 초록색 기도하러 들어가기 단추를 누르세요. ';
-        else if (t.soon) s += t.min + '분 뒤에 시작합니다. 초록색 기도하러 들어가기 단추를 누르세요. ';
+        if (t.s.status === 'live') s += '지금 기도하고 있습니다. 기도하러 들어가기 단추를 누르세요. ';
+        else if (t.late) s += '곧 시작합니다. 기도하러 들어가기 단추를 누르세요. ';
+        else if (t.soon) s += t.min + '분 뒤에 시작합니다. 기도하러 들어가기 단추를 누르세요. ';
         else s += '시간이 되면 알려 드립니다. ';
       });
       m.fin.forEach(function (x) { s += x.roomName + ' 기도는 마쳤습니다. '; });
       return s + '기도를 부탁하고 싶으면 아래의 기도 부탁하기 단추를 누르세요.';
     }
+    function hero(m) {
+      var t = m.act[0], s = t ? t.s : m.joined.length && !m.fin.length ? m.next : null;
+      var current = s && (s.themes[0] || s.topics[0]);
+      var title = s ? (current ? current.title : '함께 기도해요') : !m.joined.length ? '함께 기도해요' : m.fin.length ? '오늘 기도를 마쳤습니다' : '오늘은 기도 시간이 없어요';
+      var words = /^(\S{1,9})\s+(.{2,13})$/.exec(title);
+      var href = s ? '#/session/' + s.id : !m.joined.length ? '#/rooms' : null;
+      var btn = s ? (t && t.soon ? '기도하러 들어가기' : '기도 제목 미리 보기') : '기도방 등록하러 가기';
+      var note = s ? t ? (s.status === 'live' ? '지금 함께 기도하고 있습니다.' :
+        t.soon && !t.late ? (s.people ? s.people + '명이 기다리고 있습니다.' : '') : t.state) : '시간이 되면 알려 드립니다.' :
+        !m.joined.length ? '함께 기도할 방을 등록하면 오늘의 기도가 여기에 나옵니다.' :
+        m.fin.length ? '오늘 함께 나눈 기도 제목을 아래에서 다시 볼 수 있어요.' :
+          '방장이 기도 시간을 올리면 여기에 나옵니다. 먼저 기도를 부탁해 둘 수 있어요.';
+      var shortState = t && (s.status === 'live' ? '기도 중' : t.soon ? (t.late ? '곧 시작' : t.min + '분 뒤 시작') : '예정');
+      var scene = U.storyScene('dawn', intro); intro = false;
+      return h('section', { class: 'story-hero', 'aria-labelledby': 'today-story-title' },
+        h('div', { class: 'story-hero-copy' },
+          h('div', { class: 'story-hero-meta' },
+            h('span', { class: 'story-badge' }, s ? s.roomName : '함께 기도해요'),
+            t && s.status === 'live' ? h('span', { class: 'story-people' }, U.icon('people'), s.people + '명과 함께') : null),
+          h('h2', { id: 'today-story-title' }, words ? [words[1], h('br'), h('span', { class: 'story-mark' }, words[2])] : title),
+          s ? h('p', { class: 'story-when' }, h('time', { datetime: s.startAt }, U.hm(s.startAt)), shortState || U.dayWord(s.startAt)) : null,
+          note ? h('p', { class: 'story-note' }, note) : null,
+          href ? h('a', { class: 'btn story-join', href: href }, btn, U.icon('arrow')) : null),
+        scene);
+    }
     function draw(m) {
       model = m; U.clear(box);
       var lead = !m.joined.length ? '아직 등록한 기도방이 없습니다.' : m.act.length ? '오늘 기도입니다.' : m.fin.length ? '오늘 기도를 모두 마쳤습니다.' : '오늘은 기도 시간이 없습니다.';
-      U.add(box, h('p', { class: 'lead' }, lead, h('small', null, U.longDay())));
+      if (basic) U.add(box, hero(m));
+      else U.add(box, h('p', { class: 'lead' }, lead, h('small', null, U.longDay())));
       if (!m.joined.length) {
-        U.add(box, h('section', { class: 'card empty' },
+        if (!basic) U.add(box, h('section', { class: 'card empty' },
           h('h2', null, '먼저 기도방을 등록해 주세요'),
           h('p', null, '함께 기도할 방을 등록하면, 그 방의 오늘 기도가 이 화면에 나옵니다.'),
           h('a', { class: 'btn', href: '#/rooms' }, '기도방 등록하러 가기')));
         return;
       }
-      U.add(box, h('div', { class: 'stack' }, m.act.map(function (t, i) {
+      if (basic) U.add(box, h('a', { class: 'btn line story-ask', href: '#/ask' }, U.icon('mine'), '기도 부탁하기', U.icon('chev')));
+      U.add(box, h('div', { class: 'stack' }, m.act.slice(basic ? 1 : 0).map(function (t, i) {
         var s = t.s;
         return h('section', { class: 'card task ' + (t.soon ? 'now' : 'later') },
-          h('div', { class: 'head' }, h('span', { class: 'num', 'aria-hidden': 'true' }, i + 1),
+          h('div', { class: 'head' }, h('span', { class: 'num', 'aria-hidden': 'true' }, i + (basic ? 2 : 1)),
             h('div', null, h('h2', null, U.clock(s.startAt) + ' 기도'), h('p', { class: 'what' }, s.roomName + ' · ' + whatLine(s)))),
           h('p', { class: 'state' }, t.state),
           t.soon ? h('a', { class: 'btn', href: '#/session/' + s.id }, '기도하러 들어가기') : h('a', { class: 'btn line', href: '#/session/' + s.id }, '기도 제목 미리 보기'));
       })));
-      if (!m.act.length && !m.fin.length) {
+      if (!basic && !m.act.length && !m.fin.length) {
         U.add(box, h('section', { class: 'card empty' },
           m.next ? [h('h2', null, '다음 기도는 ' + U.when(m.next.startAt) + '입니다'),
             h('p', null, m.next.roomName + ' · ' + whatLine(m.next) + '. 시간이 되면 알려 드립니다.'),
@@ -110,12 +137,12 @@
             h('div', null, h('h2', null, s.roomName + ' 기도'), h('p', { class: 'what' }, s.people + '명이 함께 기도했습니다.'))));
         }))]);
       }
-      U.add(box, [U.sec('기도를 부탁하고 싶을 때'), h('a', { class: 'btn tonal', href: '#/ask' }, '기도 부탁하기')]);
+      if (!basic) U.add(box, [U.sec('기도를 부탁하고 싶을 때'), h('a', { class: 'btn tonal', href: '#/ask' }, '기도 부탁하기')]);
     }
-    function sign(m) { return JSON.stringify([m.joined.length, m.act.map(function (t) { return [t.s.id, t.s.status, t.soon, t.soon ? t.min : 0, t.late, t.s.people]; }), m.fin.map(function (s) { return s.id; }), m.next && m.next.id]); }
+    function sign(m) { return JSON.stringify([m.joined.length, m.act.map(function (t) { return [t.s.id, t.s.startAt, t.s.roomName, t.s.status, t.soon, t.soon ? t.min : 0, t.late, t.s.people, whatLine(t.s), t.s.themes[0] && t.s.themes[0].title]; }), m.fin.map(function (s) { return s.id; }), m.next && [m.next.id, m.next.startAt, whatLine(m.next), m.next.themes[0] && m.next.themes[0].title]]); }
     return load().then(function (m) {
       draw(m); sig = sign(m);
-      ctx.page({ tab: 'today', title: '오늘 기도', body: box, guide: guide });
+      ctx.page({ tab: 'today', title: '오늘 기도', body: box, guide: guide, eyebrow: basic ? U.longDay() : null, screenClass: basic ? 'story-today' : null });
       // 시간이 흐르면 "몇 분 뒤"와 단추가 바뀐다. 달라졌을 때만 다시 그린다
       ctx.every(function () { load().then(function (m2) { if (!ctx.alive()) return; var s2 = sign(m2); if (s2 !== sig) { sig = s2; draw(m2); } }, function () {}); }, 20000);
     });
@@ -283,7 +310,7 @@
         }, function (e) { send.disabled = false; U.oops(e); });
       }
       ctx.page({ back: back, title: '기도 부탁하기',
-        guide: '기도 부탁하기 화면입니다. 큰 칸에 기도를 부탁할 내용을 적으세요. 이름을 가리고 올릴 수도 있습니다. 그 아래에서 함께 기도해 줄 방을 눌러 고른 뒤, 맨 아래 초록색 단추를 누르면 방장에게 전해집니다. 유튜브 영상으로 부탁하려면 맨 위에서 유튜브 영상을 누르세요.',
+        guide: '기도 부탁하기 화면입니다. 큰 칸에 기도를 부탁할 내용을 적으세요. 이름을 가리고 올릴 수도 있습니다. 그 아래에서 함께 기도해 줄 방을 눌러 고른 뒤, 맨 아래 단추를 누르면 방장에게 전해집니다. 유튜브 영상으로 부탁하려면 맨 위에서 유튜브 영상을 누르세요.',
         body: h('form', { class: 'fields', onsubmit: submit },
           h('p', { class: 'lead' }, '기도를 부탁할 내용을 적어 주세요.', h('small', null, '방장이 기도 제목으로 묶어, 기도 시간에 함께 기도합니다.')),
           U.seg([{ value: 'text', label: '글로 쓰기' }, { value: 'youtube', label: '유튜브 영상' }], 'text', function (v) { st.kind = v; fText.hidden = v !== 'text'; fUrl.hidden = v !== 'youtube'; }, '올리는 방법'),
@@ -465,15 +492,24 @@
     });
     function build(rooms, own, waiting) {
       var joined = rooms.filter(function (r) { return r.joined; });
+      function markPick(box, list, current) {
+        Array.prototype.forEach.call(box.children, function (c, i) { c.setAttribute('aria-pressed', list[i][1] === current ? 'true' : 'false'); });
+      }
       function pickFrom(list, cur, label, onPick) {
         var box = h('div', { class: 'pick', role: 'group', 'aria-label': label }, list.map(function (s) {
           return h('button', { type: 'button', 'aria-pressed': s[1] === cur ? 'true' : 'false', onclick: function () {
             onPick(s[1]); Prefs.apply();
-            Array.prototype.forEach.call(box.children, function (c, i) { c.setAttribute('aria-pressed', list[i][1] === s[1] ? 'true' : 'false'); });
+            markPick(box, list, s[1]);
           } }, s[0]);
         }));
         return box;
       }
+      var fontPick = pickFrom(Prefs.FONTS, Prefs.font(), '글씨 모양', function (v) { Prefs.save('font', v); });
+      var modePick = pickFrom(Prefs.MODES, Prefs.mode(), '화면 모드', function (v) {
+        Prefs.setMode(v);
+        markPick(fontPick, Prefs.FONTS, Prefs.font());
+      });
+      modePick.classList.add('mode-pick');
       function toggle(name, sub, key) {
         return U.sw(name, !!Voice.st[key], function (v) {
           Voice.set(key, v);
@@ -513,12 +549,14 @@
           typeof Store._clearPastor === 'function' ? U.row({ title: '목사님 기능 끄기', onclick: function () { Store._clearPastor().then(function (u) { A.setMe(u); U.toast('목사님 기능을 껐습니다'); A.render(); }, U.oops); } }) : null]
         : [U.row({ onclick: pastorOn, title: '교회 코드로 켜기', sub: '켜면 설교, 교회 기도 주제, 교회 모임을 올릴 수 있습니다' })];
       ctx.page({ tab: 'settings', title: '설정',
-        guide: '설정 화면입니다. 글씨 크기를 보통, 크게, 아주 크게 가운데서 고를 수 있습니다. 글씨 모양도 세 가지 가운데서 고를 수 있습니다. 음성 안내를 켜 두면 화면이 바뀔 때마다 읽어 드립니다. 이름 바꾸기, 기도방 등록, 알람, 알림 목록, 사용 안내도 여기에 있습니다. 방장과 목사님이 쓰는 기능은 아래쪽에 모아 두었습니다. 맨 아래에는 자료를 어디에 저장할지 정하는 파이어베이스 연결이 있습니다. ' + (fbOn ? '지금은 교회 파이어베이스에 저장하고 있습니다.' : sheetOn ? '지금은 교회 구글 시트에 저장하고 있습니다.' : '지금은 이 기기 안에만 저장하고 있습니다.'),
+        guide: '설정 화면입니다. 화면 모드에서 기본 모드와 어르신 모드를 고를 수 있습니다. 어르신 모드는 기존의 큰 글씨와 큰 단추를 보여 드립니다. 글씨 크기를 보통, 크게, 아주 크게 가운데서 고를 수 있습니다. 글씨 모양도 세 가지 가운데서 고를 수 있습니다. 음성 안내를 켜 두면 화면이 바뀔 때마다 읽어 드립니다. 이름 바꾸기, 기도방 등록, 알람, 알림 목록, 사용 안내도 여기에 있습니다. 방장과 목사님이 쓰는 기능은 아래쪽에 모아 두었습니다. 맨 아래에는 자료를 어디에 저장할지 정하는 파이어베이스 연결이 있습니다. ' + (fbOn ? '지금은 교회 파이어베이스에 저장하고 있습니다.' : sheetOn ? '지금은 교회 구글 시트에 저장하고 있습니다.' : '지금은 이 기기 안에만 저장하고 있습니다.'),
         body: [
           U.sec('보기와 듣기'),
           U.group(
+            h('div', { class: 'row pickhead' }, h('span', { class: 'main' }, h('b', null, '화면 모드'),
+              h('small', null, '기본은 움직이는 그림책, 어르신 모드는 기존의 큰 글씨 화면입니다.'))), modePick,
             h('div', { class: 'row pickhead' }, h('span', { class: 'main' }, h('b', null, '글씨 크기'))), pickFrom(Prefs.SIZES, Prefs.size(), '글씨 크기', function (v) { Prefs.save('size', v); }),
-            h('div', { class: 'row pickhead' }, h('span', { class: 'main' }, h('b', null, '글씨 모양'))), pickFrom(Prefs.FONTS, Prefs.font(), '글씨 모양', function (v) { Prefs.save('font', v); }),
+            h('div', { class: 'row pickhead' }, h('span', { class: 'main' }, h('b', null, '글씨 모양'))), fontPick,
             toggle('음성 안내', Voice.has() ? '화면이 바뀔 때마다 읽어 드립니다' : '이 기기에서는 쓸 수 없습니다', 'auto'),
             toggle('천천히 읽기', '말의 빠르기를 늦춥니다', 'slow')),
           U.sec('내 정보'),
